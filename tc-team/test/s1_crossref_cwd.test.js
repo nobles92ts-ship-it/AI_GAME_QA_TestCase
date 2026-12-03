@@ -83,7 +83,7 @@ if (!BASH_OK) {
     const h = fs.readFileSync(path.join(sb.spec, 'brain_crossref.json.handoff'), 'utf8');
     const spec = fwd(sb.spec);
     assert.ok(h.includes(`${spec}/tc_design.md`), `인계서에 tc_design.md 경로 없음\n${h}`);
-    assert.ok(h.split('\n').some(l => l.includes('기획 확인 필요 항목') && l.includes('전량')), `인계서에 「기획 확인 필요 항목 전량」 지시 없음\n${h}`);
+    assert.ok(h.split('\n').some(l => l.includes('업무 확인사항') && l.includes('전량')), `인계서에 「업무 확인사항 전량」 지시 없음\n${h}`);
     assert.ok(h.includes(`${spec}/analysis.md`) && h.includes('C-1') && h.includes('B-2'), `합집합이어야 한다 — analysis.md C-1·B-2 가 빠짐\n${h}`);
   });
 }

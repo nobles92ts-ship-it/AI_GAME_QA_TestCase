@@ -40,6 +40,8 @@ const suites = [
   'impact_scope.test.js',
   'cheat_memo.test.js',
   'waiting_tcs.test.js',
+  'note_reclass.test.js',
+  'term_unify.test.js',
   'answers_merge.test.js',
   'answers_weave.test.js',
   'phase0_spike.js',

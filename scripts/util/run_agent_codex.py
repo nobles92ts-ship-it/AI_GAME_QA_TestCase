@@ -7,8 +7,8 @@ TCTEAM_ENGINE=codex 일 때만 이 경로를 고른다(run-agent-codex.sh). 공�
 
 받는 인자 (run-agent.sh 와 같다):
   -p · --permission-mode X   — 무시 (권한은 아래 샌드박스가 정한다)
-  --model M                  — Claude 등급을 Codex 등급으로: opus → gpt-6.1-sol, 그 밖 → gpt-6-luna
-                               (TCTEAM_CODEX_MODEL 이 있으면 전 단계 그 모델 하나)
+  --model M                  — Claude 등급을 Codex 등급으로: opus → gpt-6.2-sol, 그 밖 → gpt-6-luna
+                               (TCTEAM_LLM_ROLE=review 인 호출은 gpt-6.2-sol · TCTEAM_CODEX_MODEL 이 있으면 전 단계 그 모델 하나)
   --effort E                 — model_reasoning_effort (이름 그대로)
   --agent NAME               — ~/.claude/agents/<에이전트 이름>.md 본문을 역할 지시로 프롬프트 앞에 붙인다
   마지막 위치 인자            — 작업 프롬프트
@@ -16,7 +16,7 @@ TCTEAM_ENGINE=codex 일 때만 이 경로를 고른다(run-agent-codex.sh). 공�
 격리 (Claude 경로의 TCTEAM_ISOLATE 와 같은 목적):
   * --ignore-user-config/--ignore-rules — 사용자 MCP·플러그인·훅·기억 없음.
     `--disable apps` 필수: 안 끄면 ChatGPT 커넥터(Drive·Slack·Gmail…)가 그대로 붙는다(실측).
-  * 샌드박스 없음(danger-full-access) — Claude 일꾼(bypassPermissions)과 같은 조건(2026-10-14 결정).
+  * 샌드박스 없음(danger-full-access) — Claude 일꾼(bypassPermissions)과 같은 조건(2026-10-14 운영 담당자님 결정).
     앱 CLI(0.162)의 Windows 샌드박스는 Codex 앱이 띄운 node_repl.exe 를 잠가 두면 준비 단계에서 실패해
     명령을 전부 거부한다(실측). 쓰기 범위는 지시문으로만 지킨다. 작업 폴더는 team/specs.
   * 에이전트가 ctx_search 를 요구하면 그 MCP 서버 하나만 붙인다(작업 폴더 = 프로젝트 루트 KB).
@@ -41,9 +41,14 @@ import runagent_usage
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 LIB = PROJECT_ROOT / "tc-team" / "lib"
-# 등급 대응(운영 결정): Opus → Sol, Sonnet → Luna. Sol 은 최신판(6.1).
-TIER = {"opus": "gpt-6.1-sol", "sonnet": "gpt-6-luna"}
+# 등급 대응 = 운영 담당자님 결정: Opus → Sol, Sonnet → Luna (09-29 Codex 세션 「아스트라는 너무 과해」, 10-14 재확인).
+# Astra 는 재제안하지 않는다. Sol 은 최신판(6.2 — 2026-11-18 운영 담당자님 결정 「설계·리뷰만 Sol 6.2」).
+TIER = {"opus": "gpt-6.2-sol", "sonnet": "gpt-6-luna"}
 DEFAULT_MODEL = "gpt-6-luna"
+# 리뷰(S4 렌즈·판정)는 Sonnet 자리지만 Sol 로 보낸다 — 체인이 그 호출에만 TCTEAM_LLM_ROLE=review 를 건다.
+# 근거 = 같은 설계로 S2~S5 를 두 번 돌린 비교(2026-11-18 · tc-team/docs/backlog.md): Luna 판정 0건 vs Sol 48건.
+# 되돌리기 = env 한 줄: TCTEAM_CODEX_REVIEW_MODEL=gpt-6-luna
+REVIEW_MODEL = "gpt-6.2-sol"
 EFFORTS = {"low": "low", "medium": "medium", "high": "high",
            "xhigh": "xhigh", "max": "max"}
 # 에이전트 단계에 필요 없는 도구를 주는 기능 — 앱 커넥터·플러그인·하위 에이전트·브라우저 등
@@ -174,6 +179,8 @@ def pick_model(claude_model: str | None) -> str:
     forced = os.environ.get("TCTEAM_CODEX_MODEL", "").strip()
     if forced:
         return forced
+    if os.environ.get("TCTEAM_LLM_ROLE", "").strip() == "review":
+        return os.environ.get("TCTEAM_CODEX_REVIEW_MODEL", "").strip() or REVIEW_MODEL
     m = (claude_model or "").lower()
     return next((v for k, v in TIER.items() if k in m), DEFAULT_MODEL)
 

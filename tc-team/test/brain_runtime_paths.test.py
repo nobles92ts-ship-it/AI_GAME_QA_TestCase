@@ -56,7 +56,12 @@ class RuntimePathsTest(unittest.TestCase):
         if bundle:
             argv += ["--bundle", str(bundle)]
         output = io.StringIO()
-        with patch.object(sys, "argv", argv), contextlib.redirect_stdout(output):
+        # This suite verifies legacy ctx paths; backend selection has separate fixtures.
+        # Hide only this project's machine-local config, never another input path.
+        config_path = Path(project) / "team/tc_config.json"
+        exists = Path.exists
+        with patch.object(sys, "argv", argv), contextlib.redirect_stdout(output), \
+                patch.object(Path, "exists", lambda p: False if p == config_path else exists(p)):
             code = gate.main()
         return code, json.loads(output.getvalue())
 

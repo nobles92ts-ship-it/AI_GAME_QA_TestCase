@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * crossref_labels_annotate.js — 기획 확인 요청 패널에서 「답이 이미 있는 질문」을 빼는 필터 (결정론·멱등)
+ * crossref_labels_annotate.js — 업무 확인 요청 패널에서 「답이 이미 있는 질문」을 빼는 필터 (결정론·멱등)
  *
  * 2026-09-11 오너 지시로 전환: "기획 확인 요청에 작성하는 거 좋은데 물어볼 거 없으면 질문하지 않아야 해"
  *   + "[mygame] 이런 건 필요 없어 · 최대한 쉽고 직관적으로 물어봐" (7차 시트 기능G 시범 적용 → 승인).
@@ -52,7 +52,7 @@ const stripTail = s => String(s == null ? '' : s).split(TAIL)[0];
 const answered = it => Boolean(it) && it.branch === 'apply' && it.approved === true;
 
 /**
- * @param {string[]} questions  _labels.json 「기획확인」 배열
+ * @param {string[]} questions  _labels.json 「업무확인」 배열
  * @param {object[]} items      brain_crossref.json items (같은 term 이 여럿이면 뒤에 병합된 판정이 이긴다 — 델타가 원장 끝에 붙는다)
  * @returns {{kept:string[], dropped:{question:string,id:string,source:string,note:string}[],
  *            queried:number, judged:number, removed:number}}
@@ -84,7 +84,7 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 /** 완주 보고 검토 알림 — 사람이 한 번 훑고 과신한 판정을 잡을 수 있게 질문 1줄차와 출처만 싣는다 */
 function renderRemovedNotice(dropped) {
   return [
-    `🔎 기획확인 패널에서 뺀 질문 ${dropped.length}건 — 대조가 「답 있음」으로 판정해 기획자에게 묻지 않았습니다. 한 번 훑어 주세요(판정이 과신이면 질문이 조용히 사라집니다).`,
+    `🔎 업무확인 패널에서 뺀 질문 ${dropped.length}건 — 대조가 「답 있음」으로 판정해 기획자에게 묻지 않았습니다. 한 번 훑어 주세요(판정이 과신이면 질문이 조용히 사라집니다).`,
     ...dropped.map(x => `   · ${clip(firstLine(x.question), 90)}  ← ${clip(x.source || '(출처 없음)', 70)}`),
     '   전체 근거: _labels_removed.json',
   ].join('\n');
@@ -99,7 +99,9 @@ function main() {
   }
   const labels = readJSON(labelsPath, null);
   const cross = readJSON(crossPath, null);
-  if (!labels || !Array.isArray(labels['기획확인'])) {
+  // 새 키 「업무확인」, 옛 specs 는 「기획확인」 — 있던 키에 그대로 되쓴다.
+  const key = labels && Array.isArray(labels['업무확인']) ? '업무확인' : '기획확인';
+  if (!labels || !Array.isArray(labels[key])) {
     console.error('[labels_annotate] _labels.json 없음/스키마 불일치 — 스킵');
     process.exit(1);
   }
@@ -108,11 +110,11 @@ function main() {
     process.exit(1);
   }
 
-  const r = filterLabels(labels['기획확인'], cross.items);
-  fs.writeFileSync(labelsPath, JSON.stringify({ ...labels, 기획확인: r.kept }, null, 2), 'utf8');
+  const r = filterLabels(labels[key], cross.items);
+  fs.writeFileSync(labelsPath, JSON.stringify({ ...labels, [key]: r.kept }, null, 2), 'utf8');
   const dir = path.dirname(labelsPath);
   fs.writeFileSync(path.join(dir, '_labels_removed.json'),
-    JSON.stringify({ _note: '대조가 답을 찾아 기획확인 패널에서 뺀 질문 (crossref_labels_annotate.js · 매 실행 덮어씀)', removed: r.dropped }, null, 2), 'utf8');
+    JSON.stringify({ _note: '대조가 답을 찾아 업무확인 패널에서 뺀 질문 (crossref_labels_annotate.js · 매 실행 덮어씀)', removed: r.dropped }, null, 2), 'utf8');
   const noticePath = path.join(dir, '.final5_removed.txt');
   if (r.dropped.length) fs.writeFileSync(noticePath, renderRemovedNotice(r.dropped), 'utf8');
   else fs.rmSync(noticePath, { force: true });

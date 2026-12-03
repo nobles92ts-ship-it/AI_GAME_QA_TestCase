@@ -186,7 +186,7 @@ if (cmd === 'extract-s3-rules') {
   } else if (kind === 'fixplan') {
     if (!Array.isArray(j.patches)) bad('patches 배열 아님');
     const validJ = v => typeof v === 'string' &&
-      (['', '추후 구현', '구현 우선순위 낮음', '기획 확인 필요'].includes(v.trim()) ||
+      (['', '추후 구현', '구현 우선순위 낮음', '업무 확인사항', '기획 확인 필요', '서버팀 문의 필요', '클라팀 문의 필요', '서버팀 문의 필요, 클라팀 문의 필요'].includes(v.trim()) ||
        /^BUG-\d+$/.test(v.trim()));
     for (const p of j.patches) {
       if (!['edit_cell', 'add_row', 'delete_row'].includes(p.op)) bad('op 불량: ' + p.op);
@@ -203,7 +203,7 @@ if (cmd === 'extract-s3-rules') {
     if (!Array.isArray(j)) bad('exclusions 배열 아님');
     for (const x of j) if (!x.rule_id || !['타기획서', '비TC성서술', '중복규칙'].includes(x.reason)) bad('제외 사유 불량: ' + (x && x.reason));
   } else if (kind === 'labels') {
-    if (!j || typeof j !== 'object' || !Array.isArray(j['기획확인'])) bad('_labels.json: 기획확인 배열 없음');
+    if (!j || typeof j !== 'object' || !Array.isArray(j['업무확인'] || j['기획확인'])) bad('_labels.json: 업무확인 배열 없음');
   } else bad('알 수 없는 kind: ' + kind);
   console.log('ok');
 
@@ -339,7 +339,7 @@ if (cmd === 'extract-s3-rules') {
   // 소분류 치트 메모(FINAL-5 치트 — lib/cheat_memo.js). 실패해도 런은 성공이라 notice 자리.
   let cheatNotice = '';
   try { cheatNotice = fs.readFileSync(path.join(SPEC, '.cheat_memo_notice.txt'), 'utf8').trim(); } catch (e) { /* 안 돈 런 */ }
-  // 기획확인 패널에서 뺀 질문(tc-team/lib/crossref_labels_annotate.js) — 성공한 런의 **검토 요청**이라 notice 자리.
+  // 업무확인 패널에서 뺀 질문(tc-team/lib/crossref_labels_annotate.js) — 성공한 런의 **검토 요청**이라 notice 자리.
   // 2026-09-11 꼬리표 주입 → 필터 전환: 과신한 apply 가 이제 질문을 조용히 지운다(실측 1/6 — 원문 모순 질의를
   //   관련 규칙을 찾은 것만으로 「답 있음」 처리). 파일(_labels_removed.json)만 두면 아무도 안 열어 보고에 올린다.
   let removed5 = '';
@@ -368,6 +368,9 @@ if (cmd === 'extract-s3-rules') {
   // 기획 답을 기다리는데 패널에 질문이 없는 TC(finalize.sh FINAL-5a · lib/waiting_tcs.js · 2026-11-06) — 교정 라운드 뒤에도 남은 것만 온다.
   let waiting5 = '';
   try { waiting5 = fs.readFileSync(path.join(SPEC, '.final5_waiting.txt'), 'utf8').trim(); } catch (e) { /* 없으면 정상 */ }
+  // 비고 「업무 확인사항」인데 패널·팀 문의 어느 쪽으로도 정해지지 않은 TC, 또는 재분류 실패(finalize.sh FINAL-5 · lib/note_reclass.js · 2026-12-03).
+  let note5 = '';
+  try { note5 = fs.readFileSync(path.join(SPEC, '.final5_note.txt'), 'utf8').trim(); } catch (e) { /* 없으면 정상 */ }
   // 도장 묶음(lib/dup_gate.js stamps · 2026-11-13) — 같은 틀 문장이 소분류 3곳 이상에 찍힌 묶음. 위반이 아니라 훑어볼 숫자라 notice 자리.
   //   배경: 최신 20런 7,502행 중 도장형 456행이 chain.log 유사 쌍 목록에만 묻혀 아무도 못 봤다.
   let stamps = '';
@@ -382,6 +385,48 @@ if (cmd === 'extract-s3-rules') {
       ].join('\n');
     }
   } catch (e) { /* 없거나 구 형식(stamps 없음)이면 줄 없음 — 리포트용이라 조용히 넘긴다 */ }
+  // 리뷰가 「재현 수단 필요」로 남긴 것(S4 판정 프롬프트의 「재현 수단」 규칙 · 2026-11-18) — 판정자가 fix_plan.json rationale 에
+  //   「재현 수단 필요: <tc_id> <무엇>」 줄로만 남기고 TC 문장에는 넣지 않은 항목. 파일에만 두면 아무도 안 열어 보고에 올린다.
+  //   위반이 아니라 「수단이 있으면 알려 달라」는 요청이라 notice 자리. 줄이 없으면(구 런·해당 없음) 아무것도 안 싣는다.
+  let means = '';
+  try {
+    const fp = JSON.parse(fs.readFileSync(path.join(W, 'fix_plan.json'), 'utf8'));
+    const items = [...String(fp.rationale || '').matchAll(/재현 수단 필요:\s*([^\n]+)/g)].map(m => m[1].trim()).filter(Boolean);
+    if (items.length) {
+      // 판정자가 적은 번호는 S4 스냅샷 번호다 — S5 가 행을 끼우고 지우면 최종 번호와 어긋난다(coverage 원장과 같은 문제 · lib/id_space.js).
+      //   옛→새 번호 표(idmap_s5 → idmap_seal)가 있고 그 끝 행 수가 최종본과 맞을 때만 최종 번호로 바꾼다. 못 바꾸면 그대로 두고 그 사실을 적는다.
+      const loadMap = (f) => { try { return JSON.parse(fs.readFileSync(path.join(W, f), 'utf8')); } catch (e) { return null; } };
+      const maps = ['idmap_s5.json', 'idmap_seal.json'].map(loadMap).filter(Boolean);
+      const trusted = maps.length > 0 && maps[maps.length - 1].final_rows === rows;
+      const toFinal = (id) => {   // 최종 번호 · '삭제' · null(모름)
+        let cur = id;
+        for (const m of maps) {
+          if ((m.deleted || []).map(String).includes(cur)) return '삭제';
+          const n = (m.map || {})[cur];
+          if (!n) return null;
+          cur = String(n);
+        }
+        return cur;
+      };
+      let unmapped = !trusted;
+      const shown = items.map((x) => {
+        const m = x.match(/^(\d{3,})(\s.*)?$/);
+        if (!trusted || !m) { if (!m) unmapped = true; return x; }
+        const fin = toFinal(m[1]);
+        if (fin === null) { unmapped = true; return x; }
+        if (fin === '삭제') return `(리뷰 때 ${m[1]} · 그 뒤 삭제된 TC)${m[2] || ''}`;
+        return fin === m[1] ? x : `${fin}${m[2] || ''} (리뷰 때 ${m[1]})`;
+      });
+      const lines = shown.slice(0, 15).map(x => `   · ${x}`);
+      if (shown.length > 15) lines.push(`   · … 외 ${shown.length - 15}건`);
+      means = [
+        `🔎 리뷰가 「재현 수단 필요」로 남긴 것 ${items.length}건 — 화면에서 볼 수 없는 기록·설정값에 기대야 해 TC 문장에 넣지 않았습니다. 쓸 수 있는 수단(로그·치트·GM 명령)이 있으면 알려 주세요.`,
+        ...lines,
+        unmapped ? '   ⚠ 최종 번호로 못 바꾼 줄이 있습니다 — 그 줄의 번호는 리뷰 시점(수정 적용 전) 기준입니다.' : '',
+        '   전체: fix_plan.json 의 rationale',
+      ].filter(Boolean).join('\n');
+    }
+  } catch (e) { /* fix_plan 없음(S4 안 돈 런)·구 형식이면 줄 없음 — 리포트용이라 조용히 넘긴다 */ }
   let quality = '';
   try {
     if (fs.existsSync(path.join(W, '.quality_report_alert.txt'))) throw new Error('생성 실패 알림 확인');
@@ -402,7 +447,9 @@ if (cmd === 'extract-s3-rules') {
     cheatNotice,
     notice5,
     waiting5,
+    note5,
     stamps,
+    means,
     dropped5,
     removed5,
     '',

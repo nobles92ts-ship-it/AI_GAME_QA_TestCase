@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # crossref_delta.sh — 델타 대조 함수 정의 (source 전용 — 직접 실행하지 않는다)
 #
-# 늦게 태어난 「기획 확인 필요」를 사람에게 내보내기 전에 뇌(MYGAME 위키 색인)에 먼저 물어본다.
+# 늦게 태어난 「업무 확인사항」을 사람에게 내보내기 전에 뇌(MYGAME 위키 색인)에 먼저 물어본다.
 # 2026-09-09 오너 지시: "최근에 생기는 것들은 mygame 검색 부터". 본 대조는 S1→S2 사이 1회뿐이라
 # 그 뒤에 태어난 질의는 뇌에 한 번도 안 물어본 채 사람에게 나갔다. 두 지점이 이 정의 하나를 쓴다:
-#   crossref_delta fixplan S4 — run_pipeline_full.sh S4→S5 사이. 리뷰가 새로 단 「기획 확인 필요」
+#   crossref_delta fixplan S4 — run_pipeline_full.sh S4→S5 사이. 리뷰가 새로 단 「업무 확인사항」
 #   crossref_delta final   S7 — finalize.sh FINAL-5a(패널 도출·검증) 직후 · 5b(시트 기재) 직전.
 #                                5a 가 방금 쓴 _labels.json 문장 ∪ 최종 TC 비고열 → 대조 → 답을 찾은 질문은 패널에서 뺀다
 #                                (2026-09-11 오너 지시 — 꼬리표 주입 폐지. 남는 질문은 5a 문장 그대로)
@@ -39,12 +39,12 @@ crossref_delta() {
   "$NODE" "$LIB/crossref_delta_collect.js" --work "$WORK" --mode "$MODE" --out "$XIN" >>"$CHAIN_LOG" 2>&1
   XRC=$?
   if [[ $XRC -eq 4 ]]; then
-    log "[$ORIGIN-델타대조] 신규 기획확인 0건 — 대조 스킵"
+    log "[$ORIGIN-델타대조] 신규 업무확인 0건 — 대조 스킵"
   elif [[ $XRC -ne 0 ]]; then
     log "[$ORIGIN-델타대조][경고] 수집 실패 — 대조 스킵(비차단)"
   else
     XSRC2=$("$NODE" -e "try{const c=JSON.parse(require('fs').readFileSync('$XCFG','utf8'));process.stdout.write(c.crossref_source||'brain-corpus')}catch(e){process.stdout.write('brain-corpus')}" 2>/dev/null)
-    log "[$ORIGIN-델타대조] 신규 기획확인 대조 시작 (source=$XSRC2)"
+    log "[$ORIGIN-델타대조] 신규 업무확인 대조 시작 (source=$XSRC2)"
 
     # ── 델타 질문으로 xlsx 다시 뜨기 (결정론 · 비차단) — 2026-10-27 ──────────────────
     # S1 추출본은 S1 질문만 보고 떴다. 델타 질문은 그 뒤에 태어나 키 이름(Recover_TeleportItemUseCount 등)만 대는데,
@@ -68,7 +68,7 @@ crossref_delta() {
     local XHD="## HANDOFF
 - 기능명: $FEAT
 - specs 경로: $SPEC
-- 입력: $XIN  ← **이번 런에서 새로 태어난 「기획 확인 필요」 항목만** (본 대조 이후 발생분)
+- 입력: $XIN  ← **이번 런에서 새로 태어난 「업무 확인사항」 항목만** (본 대조 이후 발생분)
 - 산출: $XOUT — {\"items\":[{id,term,branch,source,note,approved}]} (tc-대조.md §2.1 items 스키마)
 
 ## 작업 지시
@@ -117,7 +117,7 @@ $XIN 의 items 각 항목을 tc-대조.md 지침대로 제2의 뇌(MYGAME 위키
   [[ $AOUT =~ $RE_J ]] && AJ=${BASH_REMATCH[1]}
   [[ $AOUT =~ $RE_R ]] && AR=${BASH_REMATCH[1]}
   [[ $AOUT =~ $RE_M ]] && AM=${BASH_REMATCH[1]}
-  log "[$ORIGIN-델타대조] 기획확인 패널 — 답 있는 질문 ${AR}건 제거 · 남은 질문 ${AM}건 (질의 ${AQ} · 판정 ${AJ})"
+  log "[$ORIGIN-델타대조] 업무확인 패널 — 답 있는 질문 ${AR}건 제거 · 남은 질문 ${AM}건 (질의 ${AQ} · 판정 ${AJ})"
   # 자리·키가 틀리면 필터는 에러 없이 판정 0건으로 끝난다 — 숫자로 드러낸다(2026-09-11: 전 런이 이 모양이었다).
   # 기준이 「제거 0」이 아니라 「판정 0」인 이유: 답을 찾은 질문이 없는 런은 제거 0 이 정상이다.
   if (( AQ > 0 && AJ == 0 )); then

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * cheat_memo.js — 소분류 치트 메모 (2026-10-22, FINAL-5 안)
+ * cheat_memo.js — 소분류 치트 메모 (2026-10-22 운영 담당자님 지시, FINAL-5 안)
  *
  * DXQA 도우미 치트 찾기 방식을 옮겼다(DXQA_Native core.py·native_backend.py·situation_ai.py):
  *   ① AI(FINAL-5 치트, sonnet)는 등록된 치트 id 와 아이템 이름 검색어만 낸다 — 명령·ID 는 만들지 않는다.
@@ -118,7 +118,7 @@ function prepare(spec, opts = {}) {
 
 /**
  * 고른 치트 하나 → 확실한 줄들 또는 빼는 이유.
- * 이름이 표에 있으면 걸린 아이템을 모두 한 줄씩 낸다(10-22 결정 — 같은 이름이 여럿이면 전부).
+ * 이름이 표에 있으면 걸린 아이템을 모두 한 줄씩 낸다(10-22 운영 담당자님 「있으면 있는 대로」 — 같은 이름 물약 소·영약 등).
  * 표에 없으면 빼고, MAX_SAME_NAME 개보다 많이 걸리면 이름이 너무 넓어 뺀다.
  */
 const MAX_SAME_NAME = 3;

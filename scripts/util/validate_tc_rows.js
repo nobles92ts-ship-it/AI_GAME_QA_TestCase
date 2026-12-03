@@ -33,8 +33,8 @@ const COL_B = 0; // 대분류 (tc_data idx 0, 시트 B열)
 
 const PLATFORM_ENUM = ['PC', '모바일', 'PC/모바일'];
 const STAGE_ENUM = ['정상', '부정', '예외'];
-// J열 화이트리스트 — 리터럴 4종 + BUG 패턴 (플레이스홀더 'BUG-XXXX' 자체는 위반 — L4-09)
-const J_WHITELIST = ['', '추후 구현', '구현 우선순위 낮음', '기획 확인 필요'];
+// J열 화이트리스트 — 리터럴 7종(12-02 서버·클라 문의 3종 추가) + BUG 패턴 (플레이스홀더 'BUG-XXXX' 자체는 위반 — L4-09)
+const J_WHITELIST = ['', '추후 구현', '구현 우선순위 낮음', '업무 확인사항', '기획 확인 필요', '서버팀 문의 필요', '클라팀 문의 필요', '서버팀 문의 필요, 클라팀 문의 필요'];
 const J_BUG_RE = /^BUG-\d+$/;
 
 // 분류 컬럼(B/C/D)에 동작/동사 표현 금지 — EVAL-19 ①②
@@ -880,7 +880,7 @@ function normCatName(v) {
  * 분류 그룹핑 트리 파서 (strict 기본).
  * 형식: `N. **대분류**` / `N.M 중분류 (중분류)` / `- 소분류 [리스크] [플랫폼] [태그…]` / `→ 단계-n: 본문 [J:…]`
  * 반환: { ok, leaves:[{cat1,cat2,cat3,stage,seq,text,j,platform,risk,line}], blockers:[{type,line,msg}] }
- * - J 도출(F1/L4-F2): [J:] 태그 우선 → 없고 본문에 '미지정' 포함 시 '기획 확인 필요' 자동 부여 → 그 외 ''
+ * - J 도출(F1/L4-F2): [J:] 태그 우선 → 없고 본문에 '미지정' 포함 시 '업무 확인사항' 자동 부여 → 그 외 ''
  * - '(ST-8 반영)' 류 괄호 주석은 본문에서 제거 (F5)
  * - opts.allowCompound: 복합문 leaf를 blocker 대신 통과 (골든 테스트·이행기용)
  */
@@ -929,7 +929,7 @@ function parseDesignTree(text, opts = {}) {
       if (!allowCompound && COMPOUND_LEAF_RE.test(body)) {
         blockers.push({ type: 'compound_leaf', line: i + 1, msg: `복합문 leaf(설계 단계 분해 필요 — F4): ${body.slice(0, 70)}` });
       }
-      const j = jTag || (/미지정/.test(body) ? '기획 확인 필요' : '');
+      const j = jTag || (/미지정/.test(body) ? '업무 확인사항' : '');
       leaves.push({ cat1, cat2, cat3: sub.name, stage: c.stage, seq: c.seq, text: body, j, platform: sub.platform, risk: sub.risk, line: i + 1 });
       continue;
     }

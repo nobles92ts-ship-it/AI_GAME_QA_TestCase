@@ -24,7 +24,7 @@ const path = require('path');
 
 // 「답이 와야 정해지는 기대값」 모양. 2026-11-06 과거 산출물 682행에서 실측한 표현만 넣었다.
 const PLACEHOLDER = /(확인된|확정된|확정한|확정)\s?(복구\s?)?(정책|규칙|값|기준|동작|시계|방식|결과)|기획\s?확정값|기획 답|기획 확인 (결과|대상)|정책과 일치|정해진 (정책|기준)/;
-const FLAG = '기획 확인 필요';
+const FLAGS = ['업무 확인사항', '기획 확인 필요']; // 2026-12-02 용어 통일 — 옛 값도 받는다
 
 function readJSON(p) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) {
@@ -46,7 +46,7 @@ function extract(spec) {
     if (!Array.isArray(r)) continue;
     const note = noteI >= 0 ? String(r[noteI] || '') : r.map(String).join(' ');
     const step = String(r[stepI] || '');
-    if (note.includes(FLAG) && PLACEHOLDER.test(step)) out.push({ tc_id: String(r[idI]), 문장: step });
+    if (FLAGS.some((f) => note.includes(f)) && PLACEHOLDER.test(step)) out.push({ tc_id: String(r[idI]), 문장: step });
   }
   return out;
 }
@@ -56,7 +56,8 @@ function check(spec) {
   const list = (w && w['기다리는TC']) || [];
   if (!list.length) return [];
   const cover = (readJSON(path.join(spec, '_waiting_cover.json')) || {})['덮음'] || {};
-  const panel = ((readJSON(path.join(spec, '_labels.json')) || {})['기획확인'] || []).length;
+  const labels = readJSON(path.join(spec, '_labels.json')) || {};
+  const panel = (labels['업무확인'] || labels['기획확인'] || []).length;
   const bad = [];
   for (const { tc_id } of list) {
     const v = String(cover[tc_id] || '').trim();

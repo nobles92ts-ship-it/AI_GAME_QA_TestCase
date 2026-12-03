@@ -17,12 +17,12 @@ const fs = require('fs');
 
 const ABSTRACT = /올바르게|(?<!비)정상적으로|적절히|제대로|문제없이/;   // run_pipeline.sh:442 정확 승계
 const G_ENUM = ['PC', '모바일', 'PC/모바일'];                            // tc-생성.md:60 / :444
-const J_WHITELIST = ['', '추후 구현', '구현 우선순위 낮음', '기획 확인 필요']; // :445
+const J_WHITELIST = ['', '추후 구현', '구현 우선순위 낮음', '업무 확인사항', '기획 확인 필요', '서버팀 문의 필요', '클라팀 문의 필요', '서버팀 문의 필요, 클라팀 문의 필요']; // 12-02 서버·클라 문의 값 추가 // :445
 const BUG = /^BUG-\d+/;
 // ── v2 규칙 (2026-07-12, A/B 주변감지 환류) ──
-// 위임표현: 미확정 스펙을 외부 문서에 위임 — J='기획 확인 필요' 플래그 없으면 차단, 있으면 경고(의도적 잔존 허용)
+// 위임표현: 미확정 스펙을 외부 문서에 위임 — J='업무 확인사항'(옛 '기획 확인 필요' 포함) 플래그 없으면 차단, 있으면 경고(의도적 잔존 허용)
 const DELEGATION = /스펙대로|규칙대로|정책대로|기준대로/;
-const J_PLAN_FLAG = '기획 확인 필요';
+const J_PLAN_FLAGS = ['업무 확인사항', '기획 확인 필요']; // 2026-12-02 용어 통일 — 새 값 + 옛 값(기존 시트·tc_design.md) 둘 다 받는다
 // '정확히+동사': 기준을 풀어쓰지 않은 유사 추상 — 경고 등급(비차단, 실측 후 승격 검토)
 const EXACT_VAGUE = /정확히\s*(갱신|제거|처리|표시|반영|동작)/;
 // ── 선행 특수문자 (2026-07-28, 세공 TC019 환류) ──
@@ -62,7 +62,7 @@ function checkContent(rows) {
     if (!G_ENUM.includes(G)) violations.push({ row: i, tc_id: tcId, type: 'g_enum', cell: 'G', value: G });
     if (!(J_WHITELIST.includes(J) || BUG.test(J))) violations.push({ row: i, tc_id: tcId, type: 'j_whitelist', cell: 'J', value: J });
     if (DELEGATION.test(F)) {
-      if (J === J_PLAN_FLAG) warnings.push({ row: i, tc_id: tcId, type: 'delegation_flagged', cell: 'F', value: F });
+      if (J_PLAN_FLAGS.includes(J)) warnings.push({ row: i, tc_id: tcId, type: 'delegation_flagged', cell: 'F', value: F });
       else violations.push({ row: i, tc_id: tcId, type: 'delegation_unflagged', cell: 'F', value: F });
     }
     if (EXACT_VAGUE.test(F)) warnings.push({ row: i, tc_id: tcId, type: 'exact_vague', cell: 'F', value: F });

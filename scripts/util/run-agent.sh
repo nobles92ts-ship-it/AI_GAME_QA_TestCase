@@ -36,7 +36,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 # 모델 alias 변환 정책 (2026-08-27 갱신 — opus 도 노브화 + sonnet 기본값 승급):
-# - sonnet → $TCTEAM_SONNET_MODEL  (기본값 claude-sonnet-5)
+# - sonnet → $TCTEAM_SONNET_MODEL  (기본값 claude-sonnet-5-5 — 2026-11-18 오너 지시로 5 → 5.5.
+#   A/B 실측 없이 올렸다. 되돌리기 = env 한 줄: TCTEAM_SONNET_MODEL=claude-sonnet-5)
 # - opus   → $TCTEAM_OPUS_MODEL    (기본값 claude-opus-5)
 #   전환·시험은 env 로만 한다:  TCTEAM_SONNET_MODEL=claude-sonnet-4-6 bash <파이프라인>
 #   롤백 = env 를 주는 것(무비용). 이 저장소는 git 이 아니라 롤백 경로를 코드 밖에 둔다.
@@ -51,7 +52,7 @@ done
 #   1NF(복합 기대결과 금지) 준수는 4-6보다 개선. 257행급은 미검증.
 # - haiku 등 다른 alias는 그대로 전달 (CLI 표준 라우팅)
 # - 1M 차단 추가 안전망: 위쪽 env unset (ANTHROPIC_BETAS 등)
-SONNET_PIN="${TCTEAM_SONNET_MODEL:-claude-sonnet-5}"
+SONNET_PIN="${TCTEAM_SONNET_MODEL:-claude-sonnet-5-5}"
 OPUS_PIN="${TCTEAM_OPUS_MODEL:-claude-opus-5}"
 MODEL_FIXED_ARGS=()
 for arg in "${NEW_ARGS[@]}"; do

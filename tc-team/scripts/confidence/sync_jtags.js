@@ -42,7 +42,7 @@ const info = (() => {
 const SPREADSHEET_ID = opt('--sheet-id') || info.SHEET_ID;
 const TAB = opt('--tab') || info.TAB_NAME;
 
-const TAGGABLE = new Set(['추후 구현', '구현 우선순위 낮음', '기획 확인 필요']);
+const TAGGABLE = new Set(['추후 구현', '구현 우선순위 낮음', '업무 확인사항', '기획 확인 필요']);
 
 (async () => {
   const { items } = computeItems(SPEC);

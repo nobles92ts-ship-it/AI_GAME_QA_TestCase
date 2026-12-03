@@ -148,11 +148,11 @@ final_2() {
 # ── FINAL-5 실패 배너 — 경고 한 줄로 흘려보내지 않는다 ───────────────────────
 # 2026-08-07 실사고(기능W_v3): 5a가 인용부호를 이스케이프하지 않아 _labels.json이
 #   무효 JSON이 됐고, try/continue 정책 탓에 "기재 스킵" 한 줄만 남기고 런이 완주했다.
-#   L/M 패널(기획 확인 요청 9건)이 통째로 빠진 걸 사흘 뒤 사람이 시트를 열어보고서야 발견.
+#   L/M 패널(업무 확인 요청 9건)이 통째로 빠진 걸 사흘 뒤 사람이 시트를 열어보고서야 발견.
 # → 사유를 $SPEC/.final5_alert.txt 에 남긴다. chain_helpers.js final-report가 이 파일을 읽어
 #   완주 보고(final_report.txt) 최상단에 붙이므로 초록불 보고로 끝나지 않는다.
 alert_5() {
-  { echo "❌ FINAL-5 실패 — L/M 패널(기획 확인 요청) 미기재"
+  { echo "❌ FINAL-5 실패 — L/M 패널(업무 확인 요청) 미기재"
     echo "   사유: $1"
     echo "   확인: $SPEC/_labels.json  (교정 실패한 원본은 _labels.broken.json)"
     echo "   복구: bash finalize.sh --feature \"$FEAT\" --sheet-id \"$SHEET_ID\" --tab \"$TAB\" --only 5"
@@ -178,24 +178,30 @@ _run_5a() {
 # ── FINAL-5: 기획 확인 라벨링 (5a 도출=agent 위임 / 5b 기재=스크립트) ─────────
 final_5() {
   # 지난 런의 배너·거르기 기록을 물려받지 않는다 — 5a 가 이번에 _labels_dropped.json 을 안 쓰면 지난 런 목록이 완주 보고에 거짓으로 실린다
-  rm -f "$SPEC/.final5_alert.txt" "$SPEC/.final5_notice.txt" "$SPEC/_labels_dropped.json" "$SPEC/_waiting_cover.json" "$SPEC/.final5_waiting.txt"
-  # 답을 기다리는 TC(비고 「기획 확인 필요」 + 기대값이 「확정 정책과 일치」류) — 5a 가 각 TC 마다 남은 질문을 대야 한다.
+  rm -f "$SPEC/.final5_alert.txt" "$SPEC/.final5_notice.txt" "$SPEC/_labels_dropped.json" "$SPEC/_waiting_cover.json" "$SPEC/.final5_waiting.txt" "$SPEC/_note_cover.json" "$SPEC/.final5_note.txt"
+  # 비고 「업무 확인사항」 TC 전부 — 5a 가 TC 마다 「패널 N / 서버팀 / 클라팀 / 없음」을 정한다(2026-12-03 · lib/note_reclass.js).
+  # 질문을 패널에서 빼도 TC 비고가 「업무 확인사항」으로 남던 구멍(기능BV·기능AI 두 런 연속).
+  local nout
+  nout=$("$NODE" "$LIB/note_reclass.js" extract "$SPEC" 2>&1) || say "FINAL-5a 비고 대상 추출 실패(비차단): $nout"
+  say "FINAL-5a 비고 「업무 확인사항」 TC: ${nout#flagged }건"
+  # 답을 기다리는 TC(비고 「업무 확인사항」 + 기대값이 「확정 정책과 일치」류) — 5a 가 각 TC 마다 남은 질문을 대야 한다.
   # 2026-11-06 표본 점검: 질문은 「테스트 무관」으로 빠지고 TC 는 답을 기다린 채 남았다(기능BN 11건).
   local wout
   wout=$("$NODE" "$LIB/waiting_tcs.js" extract "$SPEC" 2>&1) || say "FINAL-5a 답 기다리는 TC 추출 실패(비차단): $wout"
   say "FINAL-5a 답 기다리는 TC: ${wout#waiting }건"
-  say "FINAL-5a 기획확인 라벨 도출 (agent)"
+  say "FINAL-5a 업무확인 라벨 도출 (agent)"
   local p
   # 2026-10-02 거르기 배선(기능E_v2 실측: 5a 23건 → 오너 5건). 규칙서엔 「답이 있으면 묻지 마라」가
   # 이미 있었지만 5a 는 analysis·tc_design 만 받아 답이 있는 곳(원문 다른 절·참조 문서·데이터 설명)을 열지 않았다.
   p="너는 기획 확인 라벨 도출 담당이다 (tc-team S7 FINAL-5a — 절차 SSoT: 완료처리.md).
-1. \"$SPEC/analysis.md\"(C-1 미지정값·C-2 모호) + \"$SPEC/tc_design.md\"(기획 확인 필요 항목) Read — 여기서 나온 것은 **질문 후보**다. 그대로 옮기지 마라.
+1. \"$SPEC/analysis.md\"(C-1 미지정값·C-2 모호) + \"$SPEC/tc_design.md\"(업무 확인사항) Read — 여기서 나온 것은 **질문 후보**다. 그대로 옮기지 마라.
 2. \"$RULESDIR/라벨링_기준.md\" Read — **기획 확인(태그 4종)만** 도출. 후보마다 §1 「거르기 3단계」(답 찾기 → 이 답 없이 TC를 못 쓰는가 → 같은 축 묶기)를 적용한다. 품질 가드 4종 적용, 키워드 매칭 금지.
 3. 답 찾기는 아래에서 Grep 으로 한다(통째 읽기 금지 · 없는 파일은 건너뜀): \"$SPEC/confluence_raw.md\"(같은 기획서의 다른 절) · \"$SPEC/linked\"(참조 문서) · \"$SPEC/xlsx_extract.md\"(게임 데이터 — 키 이름 옆 설명 칸까지 읽는다).
-4. \"$SPEC/_labels.json\" Write: {\"기획확인\": [\"[태그] 질문 한 문장?\\n왜 필요한지 한 줄 (사람 말)\", ...]} — 거르기를 통과한 것만. 라벨링_기준.md §문장 형식 그대로. 화살표 접두 금지(구 형식 \\n→ 는 08-04 폐기). 테스트데이터 키는 생략(선택·수동 정책).
+4. \"$SPEC/_labels.json\" Write: {\"업무확인\": [\"[태그] 질문 한 문장?\\n왜 필요한지 한 줄 (사람 말)\", ...]} — 거르기를 통과한 것만. 라벨링_기준.md §문장 형식 그대로. 화살표 접두 금지(구 형식 \\n→ 는 08-04 폐기). 테스트데이터 키는 생략(선택·수동 정책).
 5. \"$SPEC/_labels_dropped.json\" Write: {\"뺀질문\": [{\"질문\": \"후보 요지\", \"갈래\": \"답 있음|테스트 무관|묶음\", \"근거\": \"답이 있는 파일·절과 그 내용 한 줄 / 답 없이도 TC가 써지는 이유 / 합친 질문\"}]} — 거르기에서 뺀 후보 전부(없으면 빈 배열).
-6. \"$SPEC/_waiting_tcs.json\" Read — 비고 「기획 확인 필요」에 기대값이 「확정 정책과 일치」류인 TC, 즉 **기획 답을 기다리는 TC**다. 이 TC 들이 기다리는 질문은 「테스트 무관」으로 빼지 마라(라벨링_기준.md 「거르기 3단계」 ② ⛔). TC 마다 \"$SPEC/_waiting_cover.json\" Write: {\"덮음\": {\"<TC ID>\": \"패널 N\"}} — N = 4번 _labels.json 기획확인 배열에서 그 TC 의 답을 묻는 질문 번호(1부터). 답이 원문에 이미 있으면 \"답 있음: <파일·절과 그 문구>\". 목록이 비어 있으면 {\"덮음\": {}}.
-이 세 파일 외 다른 파일 금지. 저장 후 \"LABELS_DONE\"만 출력."
+6. \"$SPEC/_waiting_tcs.json\" Read — 비고 「업무 확인사항」에 기대값이 「확정 정책과 일치」류인 TC, 즉 **기획 답을 기다리는 TC**다. 이 TC 들이 기다리는 질문은 「테스트 무관」으로 빼지 마라(라벨링_기준.md 「거르기 3단계」 ② ⛔). TC 마다 \"$SPEC/_waiting_cover.json\" Write: {\"덮음\": {\"<TC ID>\": \"패널 N\"}} — N = 4번 _labels.json 업무확인 배열에서 그 TC 의 답을 묻는 질문 번호(1부터). 답이 원문에 이미 있으면 \"답 있음: <파일·절과 그 문구>\". 목록이 비어 있으면 {\"덮음\": {}}.
+7. \"$SPEC/_note_tcs.json\" Read — 비고가 「업무 확인사항」인 TC 전부다. TC 마다 \"$SPEC/_note_cover.json\" Write: {\"비고\": {\"<TC ID>\": 값}} — 값은 다섯 중 하나: \"패널 N\"(4번 업무확인 배열에서 그 TC 의 답을 묻는 질문 번호, 1부터) · \"서버팀 문의 필요\" · \"클라팀 문의 필요\" · \"서버팀 문의 필요, 클라팀 문의 필요\" · \"없음: <답이 있는 파일·절, 또는 답 없이도 TC 가 써지는 이유 한 줄>\". 그 TC 의 질문을 5번에서 뺐다면 뺀 이유와 같은 쪽으로 정한다 — 서버·클라팀 몫이면 팀 값(라벨링_기준.md 네 번째 부류 「서버·클라가 답할 것은 비고」), 답 있음·테스트 무관이면 \"없음: …\". 6번 목록(답을 기다리는 TC)은 반드시 \"패널 N\". 목록이 비어 있으면 {\"비고\": {}}.
+이 네 파일 외 다른 파일 금지. 저장 후 \"LABELS_DONE\"만 출력."
   # 쿼터·인증 감지는 pipeline_retry.sh가 소유(rc 10=인증, 11=쿼터) — 있으면 경유한다.
   local arc=0
   _run_5a "$p"
@@ -219,7 +225,7 @@ $vout"
     while IFS= read -r l; do [[ -n "$l" ]] && say "FINAL-5a(교정후) $l"; done <<< "$vout"
   fi
   if [[ $vrc -eq 2 ]]; then
-    alert_5 "_labels.json 검증 실패 (위 FINAL-5a 라인 참조) — 기획 확인 요청이 한 건도 기재되지 않았습니다"
+    alert_5 "_labels.json 검증 실패 (위 FINAL-5a 라인 참조) — 업무 확인 요청이 한 건도 기재되지 않았습니다"
     RESULT[5]="✗"; return
   fi
   # 금지 어휘 건수 회수 — 요약 첫 줄만 본다(상세 라인엔 숫자 대신 어휘명이 온다).
@@ -240,7 +246,7 @@ $cout"
     vout=$("$NODE" "$UTIL/validate_labels.js" "$SPEC/_labels.json" 2>&1); vrc=$?
     while IFS= read -r l; do [[ -n "$l" ]] && say "FINAL-5a(덮개 교정후) $l"; done <<< "$vout"
     if [[ $vrc -eq 2 ]]; then
-      alert_5 "_labels.json 검증 실패 (덮개 교정 라운드 뒤 — 위 FINAL-5a 라인 참조) — 기획 확인 요청이 한 건도 기재되지 않았습니다"
+      alert_5 "_labels.json 검증 실패 (덮개 교정 라운드 뒤 — 위 FINAL-5a 라인 참조) — 업무 확인 요청이 한 건도 기재되지 않았습니다"
       RESULT[5]="✗"; return
     fi
     cout=$("$NODE" "$LIB/waiting_tcs.js" check "$SPEC" 2>&1); crc=$?
@@ -253,6 +259,26 @@ $cout"
   elif [[ $crc -ne 0 ]]; then
     say "FINAL-5a 대기 TC 검사 실패(비차단): $cout"
   fi
+  # 비고 「업무 확인사항」 TC 가 전부 정해졌나 — 빠진 TC 가 있으면 교정 라운드 1회. 그래도 남으면 그 TC 는 비고를 그대로 두고 보고에 올린다.
+  local ncout ncrc
+  ncout=$("$NODE" "$LIB/note_reclass.js" check "$SPEC" 2>&1); ncrc=$?
+  if [[ $ncrc -eq 3 ]]; then
+    say "FINAL-5a 비고를 정하지 않은 TC $(grep -c '^unassigned' <<< "$ncout")건 — 교정 라운드 1"
+    _run_5a "$p
+
+⚠ 교정 라운드다. 아래 TC 들은 비고가 「업무 확인사항」인데 _note_cover.json 에 값이 없거나 틀렸다(답을 기다리는 TC 는 「패널 N」만 된다).
+7번 규칙대로 _note_cover.json 의 이 TC 들만 채워라. _labels.json·_labels_dropped.json·_waiting_cover.json 은 건드리지 마라.
+$ncout"
+    ncout=$("$NODE" "$LIB/note_reclass.js" check "$SPEC" 2>&1); ncrc=$?
+  fi
+  if [[ $ncrc -eq 3 ]]; then
+    local nids; nids=$(grep '^unassigned' <<< "$ncout" | cut -d' ' -f2 | tr '\n' ' ')
+    echo "🔎 비고 「업무 확인사항」인데 패널 질문·팀 문의 어느 쪽으로도 정해지지 않은 TC $(wc -w <<< "$nids")건 — 비고를 그대로 두었습니다. 패널 질문인지 서버·클라팀 문의인지 확인해 주세요: ${nids}(근거 _note_tcs.json · _note_cover.json)" \
+      > "$SPEC/.final5_note.txt"
+    say "FINAL-5a 비고 미정 TC 남음: ${nids}"
+  elif [[ $ncrc -ne 0 ]]; then
+    say "FINAL-5a 비고 검사 실패(비차단): $ncout"
+  fi
   # 5a↔5b 사이 — MYGAME 델타 대조·주입 (2026-09-11 이관 · 규칙 tc-대조.md §1.1-a). 5a 가 방금 쓴 문장을
   # 그대로 질의 키로 뇌에 묻고, 답을 그 문장 끝에 붙인 뒤 5b 가 기재한다. 비차단 — 결과와 무관하게 5b 진행.
   # 구 자리(run_pipeline_full.sh, finalize 앞)는 _labels.json 이 태어나기 전이라 전 런 주입 0건이었다.
@@ -260,6 +286,14 @@ $cout"
   say "FINAL-5b 라벨 기재"
   if "$NODE" "$UTIL/apply_labeling.js" "$SHEET_ID" "$TAB" "$SPEC/_labels.json"; then
     RESULT[5]="✓"
+    # 5b 뒤 — 패널에서 뺀 질문의 TC 비고를 서버팀·클라팀·빈칸으로 바꾼다(정해진 것만 · 사람이 고친 칸은 안 건드림). 비차단.
+    local rout
+    if rout=$("$NODE" "$LIB/note_reclass.js" apply "$SPEC" --sheet-id "$SHEET_ID" --tab "$TAB" 2>&1); then
+      say "FINAL-5b 비고 재분류 — $rout"
+    else
+      say "FINAL-5b 비고 재분류 실패(비차단): $rout"
+      echo "⚠ 비고 재분류 실패 — 패널에서 뺀 질문의 TC 비고가 「업무 확인사항」으로 남았습니다 (${rout})" >> "$SPEC/.final5_note.txt"
+    fi
     # 교정 라운드 뒤에도 질문줄 영문 키가 남았으면 — 기재는 했으되 초록불로 끝내지 않는다.
     # 라벨을 버리면 30건이 통째로 사라지므로 '기재 + 실패 보고'가 손실 없는 차단이다.
     if [[ $vrc -eq 5 ]]; then

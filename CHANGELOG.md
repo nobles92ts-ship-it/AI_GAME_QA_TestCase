@@ -8,6 +8,32 @@ All notable changes to this project are documented here.
 
 ---
 
+## [v4.3.15] — 2026-12-03
+
+### Changed
+- **"Planner check" is now "work check".** Open questions are no longer only for planners: server and client teams answer in the same place. The question panel header is `업무 확인 요청` and the answer column header is `업무 확인사항` (was `기획 확인 요청` / `기획 답변`). The note value `기획 확인 필요` becomes `업무 확인사항`, the `_labels.json` key `기획확인` becomes `업무확인`, and the design tag `[J:기획확인]` becomes `[J:업무 확인사항]`. Everything that reads these still accepts the old names, so existing tabs and spec folders keep working. Existing sheets are not rewritten.
+- **Server and client questions go to the TC note column, not the panel.** The note column (K) accepts `서버팀 문의 필요` and `클라팀 문의 필요` (or both). The pipeline no longer generates test-data requests in the panel.
+- **Combat basic-function rows drop art and presentation.** For sentinels, characters, skills, bosses and other combat features, the basic-function table keeps trigger condition, cooldown, target, effect, range and chaining only. Animation, effects, sound, models, icons and resource names stay out (`tc-설계.md`). Design review flags such rows as C-04d [HIGH].
+- **Crossref looks further before giving up on a question.** Pages from the same content family (same folder prefix) and shared rules such as reconnect windows or session leave count as the same system. A question that an answer only partly covers is narrowed to the covered case instead of staying open. A new last gate ③ searches other features' raw spec text (`team/specs/*/confluence_raw.md`) before an item is kept as a question. When a content spec and a shared rule disagree (for example a battleground reconnect window vs. the general "resume at saved position" login rule), the content spec wins.
+- **Labeling rules:** don't ask about what basic character movement (walk, jump, ledge grab) already covers. Look up login and reconnect behaviour in the login spec first.
+- **Ask only what has to be asked.** If the extracted game data has a value, use it as the expected result and cite the key, even when the spec text says something else or marks it "to be confirmed after balancing". A spec-vs-data mismatch is a doc fix request, not a question, so it stays out of the panel. Crossref now applies the data value (`apply`) instead of keeping such items. Questions about state recovery after a disconnect mid-action go to the note as `서버팀 문의 필요`; display time, toast or help text and highlight style go as `클라팀 문의 필요`. In the first real run these rules would have cut the panel from 20 questions to 9.
+- Codex engine: the Opus-tier and review roles use `gpt-6.2-sol`.
+- The final report also lists items the reviewer left as "needs a way to reproduce", mapped to final TC numbers when the row map is trustworthy.
+- `crossref_source_gate.py` now reads the brain index read-only, rejects a file that changes while it is being read, and refuses to write over one of its inputs.
+
+### Fixed
+- **The note column now follows the question panel.** Before, dropping a question from the panel left its TCs marked `업무 확인사항`. In one real run the panel had 1 question while 10 TCs still said `업무 확인사항` and none said server or client. FINAL-5a now decides each flagged TC's note too: it keeps the panel link, or changes to `서버팀 문의 필요` / `클라팀 문의 필요`, or clears the note with a one-line reason (new `lib/note_reclass.js`). After the panel is written, only cells that still say `업무 확인사항` are changed, so manual edits stay. TCs waiting for a planner answer must keep a panel question. Missing decisions get one correction round, then show up in the final report. In the same real run, re-running this step changed 10 cells: 4 to server, 6 cleared. A clear-with-reason note written as `답 있음: <source>` (the wording used for dropped questions) is accepted the same as `없음: <reason>`.
+
+### Tests
+- New `term_unify.test.js` (old and new names are read the same way across the chain), `crossref_primary_gate.test.py` and `note_reclass.test.js` (including a positive sample where nothing is decided, and the wiring order in `finalize.sh`).
+- Fresh tree with `npm install`: see release notes for the gate run.
+
+### Not yet verified in a real run
+- The gate ③ result line (`기획서원문 관문: …`) was not written in the first real run, although the search itself ran.
+- The combat art rule has not met a combat spec in a real run yet.
+
+---
+
 ## [v4.3.14] — 2026-11-13
 
 ### Added

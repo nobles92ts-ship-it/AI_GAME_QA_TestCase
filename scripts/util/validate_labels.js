@@ -5,7 +5,7 @@
  * 배경(2026-08-07 기능B_v3 실사고): 5a agent가 기획서 문구를 인용하면서 `"`를
  *   이스케이프하지 않아 _labels.json 전체가 무효 JSON이 됐다. apply_labeling.js는 파싱에
  *   실패했지만 완료처리가 try/continue 정책이라 런은 exit 20으로 완주했고, L/M 패널
- *   (기획 확인 요청 9건)이 통째로 빠진 채 초록불로 끝났다 — 사흘 뒤 사람이 시트를
+ *   (업무 확인 요청 9건)이 통째로 빠진 채 초록불로 끝났다 — 사흘 뒤 사람이 시트를
  *   직접 열어보고서야 발견. 내용은 온전했고 이스케이프 1곳 때문에 9건이 전부 유실됐다.
  *
  * 하는 일:
@@ -21,7 +21,7 @@
 'use strict';
 const fs = require('fs');
 
-// 라벨링_기준.md §1 "기획 확인 요청 — 태그 4종"
+// 라벨링_기준.md §1 "업무 확인 요청 — 태그 4종"
 const TAGS = ['[값 미정]', '[규칙 모호]', '[규칙 없음]', '[참조 공백]'];
 // 질문줄 괄호 밖 영문 키 — 식별자=밑줄 포함 또는 CamelCase 2혹 이상 (Max·UI·On 같은 일반어는 제외)
 const BARE_KEY_RE = /[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]*[A-Za-z0-9]|[A-Z][a-z]+[A-Z][A-Za-z]*/;
@@ -140,15 +140,15 @@ try {
   console.log(`이스케이프 교정 1회 시도 → 성공 (생 따옴표 ${fixed}곳) · 원본 보존 ${bak}`);
 }
 
-if (!data || !Array.isArray(data['기획확인'])) {
-  console.log('구조 불량 — "기획확인" 배열 없음');
+if (!data || !Array.isArray(data['업무확인'] || data['기획확인'])) {
+  console.log('구조 불량 — "업무확인" 배열 없음');
   process.exit(2);
 }
 
-const items = data['기획확인'];
+const items = data['업무확인'] || data['기획확인'];
 const { badTag, badForm, banned, bareKey } = checkSpec(items);
 const brief = (arr) => arr.slice(0, 5).join('·') + (arr.length > 5 ? ` 외 ${arr.length - 5}` : '');
-console.log(`검증 통과 — 기획확인 ${items.length}건 (태그 위반 ${badTag.length} · 문장형식 위반 ${badForm.length} · 금지 어휘 ${banned.length} · 질문줄 영문키 ${bareKey.length})`);
+console.log(`검증 통과 — 업무확인 ${items.length}건 (태그 위반 ${badTag.length} · 문장형식 위반 ${badForm.length} · 금지 어휘 ${banned.length} · 질문줄 영문키 ${bareKey.length})`);
 if (badTag.length) console.log(`  └ 태그 4종 아님: ${brief(badTag)}번째 항목`);
 if (badForm.length) console.log(`  └ 문장형식 위반(1줄차 물음표 없음 또는 2줄차 사유 없음): ${brief(badForm)}번째 항목 — 라벨링_기준.md §문장 형식`);
 if (banned.length) {

@@ -39,7 +39,7 @@ const CHARTER_HINT = {
 // 부록 규칙표 — 점수는 RULES 에서 생성한다(하드코딩 금지).
 // 과거 하드코딩 표가 R7 배지화를 놓쳐 `+8` 로 남아 있었고, R3/R4 건수 비례도 안 보였다.
 const RULE_SRC = {
-  R1: 'tc_design.md 트리 [J:기획 확인 필요]',
+  R1: 'tc_design.md 트리 [J:업무 확인사항]',
   R2: 'tc_design.md 트리 [이미지 참조 필요]',
   R3: 'brain_crossref.json branch=keep',
   R4: 'brain_crossref.json branch=locate',

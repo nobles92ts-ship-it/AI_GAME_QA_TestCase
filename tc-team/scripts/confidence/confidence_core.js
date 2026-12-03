@@ -26,7 +26,7 @@ const { DESIGN_TREE_RE, classifyDesignLine, splitLeafMarkers } = require(path.re
 //   실효 감점 = per 없으면 penalty 고정, 있으면 min(penalty + per × (건수-1), cap).
 // 값을 바꾸면 test/confidence.test.js 의 기대표가 깨진다 — 그게 이 표의 안전장치다.
 const RULES = [
-  { id: 'R1', label: '기획 확인 필요 (미결 질의)', penalty: 45 },
+  { id: 'R1', label: '업무 확인사항 (미결 질의)', penalty: 45 },
   // R2 — 2026-09-11 배지로 강등(점수 0, 표시 전용 — 오너 결정). 감점을 먹이던 시절의 문제:
   //   R2 는 기획서 그림 수가 아니라 **설계기가 마커를 달았는가**만 본다(r(마커,발화)=0.845 vs r(이미지,발화)=0.197).
   //   같은 Confluence 402948225 를 두 번 돌리자 R2 발화가 80%↔0% 로 뒤집혔고(D 39.6%↔8.4%), 기능A은
@@ -278,7 +278,7 @@ function compute(SPEC, override) {
     const reasons = [];
     let score = 100;
 
-    const jPlan = lf.items.filter((i) => i.jTag && /기획/.test(i.jTag));
+    const jPlan = lf.items.filter((i) => i.jTag && /기획|업무 ?확인/.test(i.jTag));
     const jTodo = lf.items.filter((i) => i.jTag && /추후/.test(i.jTag));
     if (jPlan.length) {
       const p = pen('R1', jPlan.length); score -= p;
@@ -467,7 +467,7 @@ function sentenceOwner(stop, th) {
 
 // ── TC(항목) 단위 확신도 ────────────────────────────────────────────────
 // 소분류 점수 = "이 화면 전체가 얼마나 근거 있나" / 항목 점수 = "이 TC 한 줄이".
-//   · 항목 고유 : R1(그 항목의 [J:기획확인]) · R5(그 단계의 gap) · R3/R4(항목 문장 매칭) · R6(항목별 앵커 깊이)
+//   · 항목 고유 : R1(그 항목의 [J:업무 확인사항]) · R5(그 단계의 gap) · R3/R4(항목 문장 매칭) · R6(항목별 앵커 깊이)
 //   · 소분류 상속 : R2(이미지 마커 — 화면 전체 속성)
 function computeItems(SPEC, override) {
   const ctx = compute(SPEC, override);
@@ -494,7 +494,7 @@ function computeItems(SPEC, override) {
       const grounded = !!(ground && ground.cov >= tuning.groundThreshold);
 
       // R1 — 그 항목에 직접 붙은 미결 질의만 (원문 근거가 있어도 빼지 않는다 — 설계자의 명시적 선언이다)
-      if (it.jTag && /기획/.test(it.jTag)) { const p = pen('R1'); score -= p; reasons.push({ id: 'R1', d: -p, detail: `${it.stage}-${it.no}` }); }
+      if (it.jTag && /기획|업무 ?확인/.test(it.jTag)) { const p = pen('R1'); score -= p; reasons.push({ id: 'R1', d: -p, detail: `${it.stage}-${it.no}` }); }
 
       // R2 — 화면 전체가 이미지 의존이면 전 항목 상속. 단 이 TC 가 글로 된 원문에 근거가 있으면 참고로만 남긴다.
       if (r2) {

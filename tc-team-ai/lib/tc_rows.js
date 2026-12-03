@@ -6,7 +6,8 @@ const path = require('path');
 
 const FINAL = 'tcteam_tc_final.json';
 const COLS = { id: 'TC ID', b: '대분류', m: '중분류', s: '소분류', stage: '검증단계', f: '재현 스탭', pc: 'PC 결과', mo: '모바일 결과', note: '비고' };
-const NOTE_BLOCKED = '기획 확인 필요';
+const NOTE_BLOCKED = '업무 확인사항';
+const NOTE_BLOCKED_OLD = '기획 확인 필요'; // 2026-12-02 용어 통일 — 옛 값(기존 산출물)도 받는다
 const NOTE_LATER = '추후 구현';
 
 function readFinal(spec) {
@@ -20,10 +21,10 @@ function readFinal(spec) {
   return { headers: j.headers, records };
 }
 
-// 비고(J열) 화이트리스트: '' · 기획 확인 필요 · 추후 구현 · 구현 우선순위 낮음 · 버그 번호 — 앞의 둘만 판정을 바꾼다
+// 비고(J열) 화이트리스트: '' · 업무 확인사항(옛 기획 확인 필요) · 추후 구현 · 구현 우선순위 낮음 · 버그 번호 — 앞의 둘만 판정을 바꾼다
 function noteKind(rec) {
   const n = rec.note.trim();
-  if (n === NOTE_BLOCKED) return 'blocked';
+  if (n === NOTE_BLOCKED || n === NOTE_BLOCKED_OLD) return 'blocked';
   if (n === NOTE_LATER) return 'later';
   return n ? 'other' : '';
 }

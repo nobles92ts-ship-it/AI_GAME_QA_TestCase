@@ -63,7 +63,7 @@ t('final text report includes actual metric definitions and paths', () => withFi
   assert(s.includes('TC 직접 연결 100.00%')); assert(s.includes('quality_report.html')); assert(s.includes('제품 테스트 실행 결과와 별개'));
 }));
 t('metadata contract is loaded in shared designer and reviewer rules', () => {
-  const rules = path.join(process.env.TCTEAM_RULES_DIR || path.join(__dirname, '..', '..', 'skills', 'tc-team', 'rules'));
+  const rules = path.join(process.env.TCTEAM_RULES_DIR || '{USER_HOME}/.codex/skills/tc-team/rules');
   if (!fs.existsSync(rules)) return;
   assert(fs.readFileSync(path.join(rules, 'tc-설계.md'), 'utf8').includes('실행 계획 메타데이터'));
   assert(fs.readFileSync(path.join(rules, 'tc-설계검수.md'), 'utf8').includes('C-17'));

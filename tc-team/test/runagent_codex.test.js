@@ -139,10 +139,21 @@ t('Codex 자식 프로세스에는 봇 자격 환경변수가 전달되지 않�
   }
 });
 
-t('Opus → gpt-6.1-sol (Sol 급), effort max 는 그대로 max', () => {
+t('Opus → gpt-6.2-sol (Sol 급, 운영 담당자님 결정), effort max 는 그대로 max', () => {
   const { call } = run(['-p', '--model', 'opus', '--effort', 'max', 'H']);
-  assert.strictEqual(after(call.argv, '-m'), 'gpt-6.1-sol');
+  assert.strictEqual(after(call.argv, '-m'), 'gpt-6.2-sol');
   assert.ok(has(call.argv, 'model_reasoning_effort="max"'));
+});
+
+t('리뷰 역할(TCTEAM_LLM_ROLE=review) — Sonnet 자리여도 Sol, 되돌리기 env 가 이기고, 강제 모델이 그 위', () => {
+  const sol = run([...BASE, 'H'], { TCTEAM_LLM_ROLE: 'review' });
+  assert.strictEqual(after(sol.call.argv, '-m'), 'gpt-6.2-sol');
+  const back = run([...BASE, 'H'], { TCTEAM_LLM_ROLE: 'review', TCTEAM_CODEX_REVIEW_MODEL: 'gpt-6-luna' });
+  assert.strictEqual(after(back.call.argv, '-m'), 'gpt-6-luna');
+  const forced = run([...BASE, 'H'], { TCTEAM_LLM_ROLE: 'review', TCTEAM_CODEX_MODEL: 'gpt-x' });
+  assert.strictEqual(after(forced.call.argv, '-m'), 'gpt-x');
+  const other = run([...BASE, 'H'], { TCTEAM_LLM_ROLE: 'fmap' });
+  assert.strictEqual(after(other.call.argv, '-m'), 'gpt-6-luna');
 });
 
 t('TCTEAM_CODEX_MODEL 이 있으면 등급과 무관하게 그 모델 하나', () => {

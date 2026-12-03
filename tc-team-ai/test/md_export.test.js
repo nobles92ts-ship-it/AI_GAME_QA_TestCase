@@ -49,9 +49,9 @@ t('재현 스탭 원문 바이트 보존 (합격 조건 4)', () => {
   const got = new Map([...casesA.matchAll(/^#{2,3} TC-(\S+)\n\n(?:- .*\n)*?- 재현 스탭\(원문\): (.*)$/gm)].map((m) => [m[1], m[2]]));
   for (const r of final.rows) assert.strictEqual(got.get(r[col('TC ID')]), r[col('재현 스탭')], `TC-${r[0]} 원문이 다르다`);
 });
-t('판정 보류 표시 = 비고 「기획 확인 필요」 행 수', () => {
-  const want = final.rows.filter((r) => r[col('비고')] === '기획 확인 필요').length;
-  assert.strictEqual((casesA.match(/판정 보류 — 기획 확인 필요/g) || []).length, want);
+t('판정 보류 표시 = 비고 「업무 확인사항」(옛 「기획 확인 필요」 포함) 행 수', () => {
+  const want = final.rows.filter((r) => ['업무 확인사항', '기획 확인 필요'].includes(r[col('비고')])).length;
+  assert.strictEqual((casesA.match(/판정 보류 — 업무 확인사항/g) || []).length, want);
   assert.strictEqual(sumA.flagged, want);
 });
 t('추후 구현 행은 N/A 표시', () => {

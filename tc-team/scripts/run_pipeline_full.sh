@@ -325,9 +325,9 @@ PEOF
   mark s3
 fi
 
-# ══ 델타 대조 — 늦게 태어난 「기획 확인 필요」를 뇌에 먼저 물어본다 ═════════════
+# ══ 델타 대조 — 늦게 태어난 「업무 확인사항」을 뇌에 먼저 물어본다 ═════════════
 # 2026-09-09 오너 지시: "최근에 생기는 것들은 mygame 검색 부터". 정의는 crossref_delta.sh 한 곳이다.
-#   crossref_delta fixplan S4 — 여기(S4→S5). 리뷰가 새로 단 「기획 확인 필요」 (답이 S5 적용 경로를 탄다)
+#   crossref_delta fixplan S4 — 여기(S4→S5). 리뷰가 새로 단 「업무 확인사항」 (답이 S5 적용 경로를 탄다)
 #   crossref_delta final   S7 — finalize.sh FINAL-5a↔5b 사이 (2026-09-11 이관 — 구 자리인 finalize 앞은
 #                                주입 대상 _labels.json 이 태어나기 전이라 전 런 주입 0건이었다)
 # ⚠ 전 구간 비차단. 대조는 선택 플러그인이라 어떤 실패도 로그만 남기고 체인은 계속한다.
@@ -395,7 +395,7 @@ __FOCUS__
 결과는 반드시 "__WORK__/lens___KEY__.json" 에 {"findings":[...]} JSON으로 Write 도구로 저장하라(다른 파일 생성·수정 금지). 저장 후 "LENS_DONE __KEY__"만 출력.
 PEOF
         P=${P//__KEY__/$KEY}; P=${P//__FOCUS__/$FOCUS}; P=${P//__WORK__/$WORK}
-        run_llm "S4-렌즈($KEY)" sonnet "$P" || true
+        TCTEAM_LLM_ROLE=review run_llm "S4-렌즈($KEY)" sonnet "$P" || true   # 역할 표시 — Codex 엔진만 읽는다(리뷰는 Sol · run_agent_codex.py REVIEW_MODEL). Claude 엔진은 무시
         if "$NODE" "$HELPERS" validate-json "$WORK/lens_$KEY.json" findings >/dev/null 2>&1; then exit 0; fi
         ATT=$((ATT+1))
         if [[ $ATT -ge 2 ]]; then log "[S4] 렌즈 $KEY 산출 검증 2회 실패"; exit 1; fi
@@ -429,13 +429,14 @@ findings 3파일을 Read하라: "__WORK__/lens_structure.json" · "__WORK__/lens
 "__WORK__/tcteam_snapshot.json" 을 Read해 실제 tc_id(A열)와 현재 셀값 확인. 규칙:
 - edit_cell: {"op":"edit_cell","tc_id":"...","col":"F|J|E|G","before":"현재값 그대로","after":"...","reason":"..."}. F/E의 after는 추상표현 금지·사람언어·단일문장.
 - add_row: {"op":"add_row","after_tc_id":"앵커","row":{"b":"","c":"","d":"","e":"","f":"","g":"","j":""},"reason":"..."}. 커버리지 누락 신규행. g는 정확히 PC|모바일|PC/모바일. ⚠ 앵커는 같은 소분류(d)의 마지막 행으로 골라 그룹 분산(V-17) 방지.
-- J열은 설명문이 아닌 상태 플래그다. edit_cell.after(J)와 add_row.row.j는 빈값|추후 구현|구현 우선순위 낮음|기획 확인 필요|BUG-N 중 하나만 정확히 써라. 기획 확인 사유의 문장은 reason에 쓴다.
+- J열은 설명문이 아닌 상태 플래그다. edit_cell.after(J)와 add_row.row.j는 빈값|추후 구현|구현 우선순위 낮음|업무 확인사항|서버팀 문의 필요|클라팀 문의 필요|서버팀 문의 필요, 클라팀 문의 필요|BUG-N 중 하나만 정확히 써라. 기획 확인 사유의 문장은 reason에 쓴다.
 - delete_row: {"op":"delete_row","tc_id":"...","reason":"..."}. 무의미 중복만.
+- 재현 수단: after(F)·row.f 가 화면에서 볼 수 없는 것(판정 기록·전투 기록·로그·서버 기록·내부 수치)을 봐야 하거나 지금 빌드와 다른 설정값을 전제하면, 먼저 "__WORK__/tc_design.md" 에서 「재현수단」「재현 수단 필요 항목」을 검색하라. 배분표 비고에 「재현수단: <수단>」으로 확보된 수단만 문장에 쓸 수 있다. 「재현 수단 필요 항목」에 올라 있거나 어디에도 없는 수단이면 그 패치를 내지 않는다 — 화면에서 볼 수 있는 결과로 같은 결함을 잡을 수 있으면 그 표현으로 고치고, 못 잡으면 rationale 에 「재현 수단 필요: <tc_id> <무엇>」 한 줄만 남긴다.
 - 확신 없으면 배제. patches 비어도 정상.
 결과는 "__WORK__/fix_plan.json" 에 {"rationale":"...","patches":[...]} JSON으로 Write하라(다른 파일 금지). 저장 후 "JUDGE_DONE"만 출력.
 PEOF
     P=${P//__WORK__/$WORK}
-    run_llm "S4-판정" sonnet "$P" high || true
+    TCTEAM_LLM_ROLE=review run_llm "S4-판정" sonnet "$P" high || true   # 역할 표시 — 위 렌즈와 같다
     if "$NODE" "$HELPERS" validate-json "$WORK/fix_plan.json" fixplan >/dev/null 2>&1; then break; fi
     ATT=$((ATT+1)); [[ $ATT -ge 2 ]] && fail "S4 fix_plan 산출 검증 2회 실패"
     log "[S4] 판정자 재시도"
@@ -532,7 +533,7 @@ PEOF
   # S4 원장 사본 — S5 봉합(seal-coverage)이 coverage.json 을 제자리에서 고치므로, S5 재개가 되돌아갈 기준점을 남긴다
   cp "$WORK/coverage.json" "$WORK/coverage_s4.json" && cp "$WORK/exclusions.json" "$WORK/exclusions_s4.json" \
     || fail "S4 커버리지 원장 사본 저장 실패"
-  # 리뷰가 새로 단 「기획 확인 필요」를 뇌에 먼저 물어본다 (S5 적용 전이라 답이 반영될 수 있는 유일한 시점)
+  # 리뷰가 새로 단 「업무 확인사항」을 뇌에 먼저 물어본다 (S5 적용 전이라 답이 반영될 수 있는 유일한 시점)
   crossref_delta fixplan S4
   log "[S4] 완료"
   mark s4

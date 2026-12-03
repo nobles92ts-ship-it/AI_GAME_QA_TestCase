@@ -190,6 +190,56 @@ t('완주 보고(chain_helpers final-report)에 뺀 질문 알림이 실린다 �
   assert.ok(rep.includes('✅ tc-team 풀체인 완료'), '검토 알림이 실패 헤더로 뒤집혔다\n' + rep);
 });
 
+// ── 리뷰의 「재현 수단 필요」(fix_plan.json rationale · 2026-11-18) — 파일에만 남으면 아무도 못 본다 ──
+const meansReport = (fixPlan, idmaps = {}) => {
+  const d = tmp();
+  W(path.join(d, 'sheet_info.txt'), 'SHEET_ID=S\nTAB_NAME=T\n');
+  W(path.join(d, 'tcteam_tc_final.json'), { headers: HEAD, rows: TC_ROWS });
+  if (fixPlan !== undefined) W(path.join(d, 'fix_plan.json'), fixPlan);
+  for (const [f, v] of Object.entries(idmaps)) W(path.join(d, f), v);
+  const r = node([path.join(SCRIPTS, 'chain_helpers.js'), 'final-report', d, d, 'F']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  return fs.readFileSync(path.join(d, 'final_report.txt'), 'utf8');
+};
+
+t('완주 보고: 리뷰가 남긴 「재현 수단 필요」 줄을 싣는다 — 성공 헤더는 그대로 (양성)', () => {
+  const rep = meansReport({ rationale: '세 렌즈를 대조했다.\n재현 수단 필요: 030 발동 성공 판정 관측(T01)\n재현 수단 필요: 109 피해 원천 기록(T03)', patches: [] });
+  assert.ok(rep.includes('🔎 리뷰가 「재현 수단 필요」로 남긴 것 2건'), rep);
+  assert.ok(rep.includes('   · 030 발동 성공 판정 관측(T01)'), rep);
+  assert.ok(rep.includes('   · 109 피해 원천 기록(T03)'), rep);
+  assert.ok(rep.includes('리뷰 시점(수정 적용 전) 기준'), '번호 표가 없으면 리뷰 시점 번호라고 밝혀야 한다\n' + rep);
+  assert.ok(rep.includes('✅ tc-team 풀체인 완료'), '검토 알림이 실패 헤더로 뒤집혔다\n' + rep);
+});
+
+t('완주 보고: 「재현 수단 필요」 번호를 최종 번호로 바꾼다 — 표의 끝 행 수가 최종본과 맞을 때만', () => {
+  const fp = { rationale: '재현 수단 필요: 002 판정 관측\n재현 수단 필요: 003 피해 기록\n재현 수단 필요: 001 설정 조회', patches: [] };
+  const n = TC_ROWS.length;
+  const ok = meansReport(fp, { 'idmap_s5.json': { map: { '001': '001', '002': '004' }, deleted: ['003'], final_rows: n } });
+  assert.ok(ok.includes('   · 004 판정 관측 (리뷰 때 002)'), ok);
+  assert.ok(ok.includes('(리뷰 때 003 · 그 뒤 삭제된 TC) 피해 기록'), ok);
+  assert.ok(ok.includes('   · 001 설정 조회') && !ok.includes('001 설정 조회 (리뷰 때'), '안 바뀐 번호에 꼬리표를 달지 않는다\n' + ok);
+  assert.ok(!ok.includes('리뷰 시점(수정 적용 전) 기준'), ok);
+  const stale = meansReport(fp, { 'idmap_s5.json': { map: { '002': '004' }, deleted: [], final_rows: n + 7 } });
+  assert.ok(stale.includes('   · 002 판정 관측') && !stale.includes('004 판정 관측'), '행 수가 안 맞는 표(지난 시도의 것)로 번호를 바꾸면 안 된다\n' + stale);
+  assert.ok(stale.includes('리뷰 시점(수정 적용 전) 기준'), stale);
+});
+
+t('완주 보고: 「재현 수단 필요」 줄이 없거나 fix_plan 이 없으면 아무것도 안 싣는다 (음성)', () => {
+  for (const fp of [undefined, { rationale: '수정 없음', patches: [] }, { patches: [] }]) {
+    const rep = meansReport(fp);
+    assert.ok(!rep.includes('재현 수단 필요'), rep);
+    assert.ok(rep.includes('✅ tc-team 풀체인 완료'), rep);
+  }
+});
+
+t('완주 보고: 「재현 수단 필요」가 15건을 넘으면 앞 15건과 나머지 건수', () => {
+  const rationale = Array.from({ length: 18 }, (_, i) => `재현 수단 필요: ${String(i + 1).padStart(3, '0')} 항목`).join('\n');
+  const rep = meansReport({ rationale, patches: [] });
+  assert.ok(rep.includes('남긴 것 18건'), rep);
+  assert.ok(rep.includes('   · 015 항목') && !rep.includes('   · 016 항목'), rep);
+  assert.ok(rep.includes('   · … 외 3건'), rep);
+});
+
 // ── 5a 거르기 기록(_labels_dropped.json · 2026-10-02) — 뺀 질문이 보고에 올라와야 사람이 과신을 잡는다 ──
 const reportOf = (dropped) => {
   const d = tmp();
@@ -320,7 +370,7 @@ if (!BASH_OK) {
   });
 
   t('finalize --only 5: 로그에 제거·남음 건수가 남는다 (초록불이 아닌 숫자로)', () => {
-    assert.ok(/\[S7-델타대조\] 기획확인 패널 — 답 있는 질문 0건 제거 · 남은 질문 2건 \(질의 2 · 판정 2\)/.test(first.out), first.out.slice(-1500));
+    assert.ok(/\[S7-델타대조\] 업무확인 패널 — 답 있는 질문 0건 제거 · 남은 질문 2건 \(질의 2 · 판정 2\)/.test(first.out), first.out.slice(-1500));
   });
 
   const ap = sandbox('on');

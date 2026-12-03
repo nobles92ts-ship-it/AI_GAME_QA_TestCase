@@ -372,18 +372,18 @@ if [[ "$CROSSREF" == "on" ]]; then
     "$NODE" -e "require('fs').writeFileSync('$SPEC/brain_crossref.json',JSON.stringify({source_run:'$FEAT',items:[],discovered:[],counts:{in:0,apply:0,locate:0,discover:0,keep:0},skipped:true,skip_reason:'$XSKIP',_note:'대조 미실행 — 색인 게이트 차단. 무적중이 아니다(crossref_gate.json 참조).'},null,2))" 2>/dev/null || true
   else
 
-  # 입력 범위 = tc-대조.md §1.1(09-09 확장): tc_design.md 「기획 확인 필요 항목」 전량 ∪ C-1 ∪ B-2 (2026-09-25 수리).
-  # 옛 인계서는 C-1·B-2 만 적어 설계의 C-2 유래 기획확인이 본 대조에서 빠졌고, 검수 「미대조 기획확인」 HIGH →
+  # 입력 범위 = tc-대조.md §1.1(09-09 확장): tc_design.md 「업무 확인사항」 전량 ∪ C-1 ∪ B-2 (2026-09-25 수리).
+  # 옛 인계서는 C-1·B-2 만 적어 설계의 C-2 유래 업무확인이 본 대조에서 빠졌고, 검수 「미대조 업무확인」 HIGH →
   # STEP 3 재대조가 대신 받았다(v95 18건 · v91 5건 · v93 2건). 테스트 test/s1_crossref_cwd.test.js 가 스텁이 받은 인계서로 본다.
   XHANDOFF="## HANDOFF
 - 기능명: $FEAT
 - specs 경로: $SPEC
-- 설계 파일: $SPEC/tc_design.md (입력 = 「기획 확인 필요 항목」 블록 전량 — C-1 승급분만이 아니라 C-2 분석자 코멘트 유래도 여기 있다)
+- 설계 파일: $SPEC/tc_design.md (입력 = 「업무 확인사항」 블록 전량 — C-1 승급분만이 아니라 C-2 분석자 코멘트 유래도 여기 있다)
 - 분석 파일: $SPEC/analysis.md (입력 = C-1 미지정값 '필수' + B-2 외부 의존성)
 - 산출: $SPEC/brain_crossref.json (tc-대조.md §2.1 스키마)
 
 ## 작업 지시
-tc-대조.md §1.1 입력 범위대로 tc_design.md 「기획 확인 필요 항목」 전량 ∪ analysis.md C-1·B-2(같은 항목은 한 번만)를 제2의 뇌(MYGAME 위키 색인, ctx_search source=\"$XSRC\")에 대조 → brain_crossref.json 생성. 입력 항목마다 결과 1건(무적중도 keep).
+tc-대조.md §1.1 입력 범위대로 tc_design.md 「업무 확인사항」 전량 ∪ analysis.md C-1·B-2(같은 항목은 한 번만)를 제2의 뇌(MYGAME 위키 색인, ctx_search source=\"$XSRC\")에 대조 → brain_crossref.json 생성. 입력 항목마다 결과 1건(무적중도 keep).
 4분기(apply/locate/discover/keep) + 가드 전부 ON(스텁·(작성중)·애매·출처없음→keep).
 로컬 데이터테이블 값: $SPEC/xlsx_extract.md 를 먼저 Read — 필요한 시트 블록이 있으면 그 값으로 apply(approved:true)하고 source 에 블록 제목을 그대로 옮긴다. 없으면 locate(tc-대조.md §1.2-2).
 컬럼의 뜻(의미·단위·0/빈 칸의 뜻)을 묻는 항목은 <GAMEDATA_ROOT>/TableDocs 를 Grep 해 그 컬럼 줄이 답 전체면 apply(approved:true) — 「확인 안 됨」류 줄·값을 묻는 질문은 제외(tc-대조.md §1.2-2).
@@ -469,8 +469,10 @@ $IMG_LINE
 - MYGAME 대조 결과: $SPEC/brain_crossref.json (있으면 소비 — discover→C-05/C-12 커버리지 분모 포함, apply/locate→중복 재지적 금지. 없으면 현행대로. 규칙 SSoT=tc-설계검수.md 'MYGAME 대조 연동')
 - 설정값 전달·근거 검토 위치: $SPEC/design_evidence_audit.json — C-06 명시값 대조와 C-16 근거 구분 검수에 소비. HIGH는 수정 대상, REVIEW는 원문·이미지·현재 승인 근거로 판단. 기계 일치를 기획·픽셀 검증 PASS로 보고하지 말 것.
 - ⚠ C-05 분모 완전성 교차 시 tc-학습.md P-18·P-19·P-20·P-22·P-23·**P-25·P-26·P-29**로 원문 대비 누락 확인."
+# 역할 표시 TCTEAM_LLM_ROLE=review — Codex 엔진만 읽는다(설계검수도 Sol · run_agent_codex.py REVIEW_MODEL · 2026-11-19 오너 결정 「검수도 Sol 적용」).
+#   근거 = 같은 설계를 두 검수로 돌린 비교(Luna 이슈 1 · Sol 19 — tc-team/docs/backlog.md). Claude 엔진은 이 변수를 안 읽는다. 되돌리기 = TCTEAM_CODEX_REVIEW_MODEL=gpt-6-luna
 bash "$GUARD" "$SPEC/step_result.json" -- bash -c "
-RUNAGENT_DEBUG_FILE='$SPEC/step2_debug.log' bash '$RETRY' '$SPEC/step2_stderr.log' -- \
+RUNAGENT_DEBUG_FILE='$SPEC/step2_debug.log' TCTEAM_LLM_ROLE=review bash '$RETRY' '$SPEC/step2_stderr.log' -- \
 bash '$RUNAGENT' $CLI_BASE --model sonnet --agent tc-team-설계검수 \"\$0\"" "$HANDOFF" >>"$CHAIN_LOG" 2>&1
 rc=$?
 [[ $rc -eq 10 ]] && stop_auth "STEP 2"
@@ -510,7 +512,7 @@ run_step3() { # $1=모드 라벨 (review|blocker)
 - specs 경로: $SPEC
 - 검수 보고서: $SPEC/design_review.md
 - 설정값 전달·근거 감사: $SPEC/design_evidence_audit.json — HIGH를 현재 승인 근거/분석/설계와 대조해 수정. REVIEW·예시·복수값·단위 불명확은 임의 확정하지 말고 C-16대로 처리. 승인 note의 로컬 관측을 운영 정책으로 확대하지 말 것.
-- MYGAME 대조 결과: $SPEC/brain_crossref.json (있으면 직접 소비) — apply(approved:true)→커버리지 매핑표에 확정 규칙+출처, discover→TC 후보 추가. approved:false·locate·keep은 기획확인 블록 유지(설계 변경 아님). 규칙 SSoT=tc-대조.md §3. 분석누락 아닌 설계보강이라 sonnet.
+- MYGAME 대조 결과: $SPEC/brain_crossref.json (있으면 직접 소비) — apply(approved:true)→커버리지 매핑표에 확정 규칙+출처, discover→TC 후보 추가. approved:false·locate·keep은 업무확인 블록 유지(설계 변경 아님). 규칙 SSoT=tc-대조.md §3. 분석누락 아닌 설계보강이라 sonnet.
 - 직변환 차단 보고서: $SPEC/conversion_blocker.json (존재 시 최우선 — 차단 항목 외과 수정)
 - 아이템 실명 사전: $SPEC/item_dict.json (있으면 소비 — 재현스탭을 고칠 때 아이템 실명 병기 유지. 규칙 SSoT=tc-설계.md §아이템 실명 병기)
 

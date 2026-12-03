@@ -48,8 +48,8 @@ function reviewView(input) {
     lenses[key] = value ? value.findings.length : null;
     for (const f of value?.findings || []) findings.push({ ...f, lens: key });
   }
-  const questions = input.labels === null || input.labels === undefined ? null : input.labels['기획확인'];
-  if (questions !== null && !Array.isArray(questions)) throw new Error('_labels.기획확인 배열 필요');
+  const questions = input.labels === null || input.labels === undefined ? null : input.labels['업무확인'] || input.labels['기획확인'];
+  if (questions !== null && !Array.isArray(questions)) throw new Error('_labels.업무확인 배열 필요');
   const applied = input.patches?.applied;
   if (applied !== undefined && !Array.isArray(applied)) throw new Error('applied_patches.applied 배열 필요');
   const dropped = input.dropped?.['뺀질문'] || [], removed = input.removed?.removed || [];

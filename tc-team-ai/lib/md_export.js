@@ -62,7 +62,7 @@ function firstTable(text) {
 }
 
 function planningQuestions(design) {
-  const { head, rows } = firstTable(section(design, '기획 확인 필요 항목', 2));
+  const { head, rows } = firstTable((section(design, '업무 확인사항', 2) || section(design, '기획 확인 필요 항목', 2)));
   const at = (name) => head.findIndex((h) => h.includes(name));
   const [iKey, iWhere, iNow] = [at('항목'), at('등장 위치'), at('현재 상태')];
   return rows.map((r) => {
@@ -144,7 +144,7 @@ function groupRecords(records) {
 }
 
 function verdictLine(kind) {
-  if (kind === 'blocked') return '⛔ 판정 보류 — 기획 확인 필요. FAIL로 적지 말고 `BLOCKED(기획)` + 관측한 실제 동작을 메모';
+  if (kind === 'blocked') return '⛔ 판정 보류 — 업무 확인사항. FAIL로 적지 말고 `BLOCKED(기획)` + 관측한 실제 동작을 메모';
   if (kind === 'later') return '⏭ `N/A(추후 구현)` — 실행하지 않는다';
   return '';
 }

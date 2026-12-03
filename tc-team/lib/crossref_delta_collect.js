@@ -25,7 +25,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const TARGET = '기획 확인 필요';
+const TARGET = '업무 확인사항';
+const TARGETS = [TARGET, '기획 확인 필요'].map((s) => norm(s)); // 2026-12-02 용어 통일 — 옛 값(기존 시트·fix_plan)도 같이 받는다
+const isTarget = (v) => TARGETS.includes(norm(v));
 
 function arg(name, def) {
   const i = process.argv.indexOf('--' + name);
@@ -97,8 +99,8 @@ function fromFixPlan(work) {
     let hit = false;
     // ⚠ 열 문자(J/K)로 매칭하지 않는다 — 2026-09-04 링크열 신설로 비고가 J→K 로 밀렸고,
     //    과거 산출물엔 J 가 남아 있다. 값으로 매칭해야 양쪽 다 잡힌다.
-    if (p.op === 'edit_cell' && norm(p.after) === norm(TARGET) && norm(p.before) !== norm(TARGET)) hit = true;
-    if (p.op === 'add_row' && Array.isArray(p.row) && p.row.some(c => norm(c) === norm(TARGET))) hit = true;
+    if (p.op === 'edit_cell' && isTarget(p.after) && !isTarget(p.before)) hit = true;
+    if (p.op === 'add_row' && Array.isArray(p.row) && p.row.some(c => isTarget(c))) hit = true;
     if (!hit) continue;
 
     const row = p.tc_id ? byId.get(String(p.tc_id)) : null;
@@ -117,7 +119,7 @@ function fromFixPlan(work) {
 
 /**
  * 사람에게 나가기 직전의 전량 수집:
- *   ① _labels.json 의 「기획확인」 배열 = 「📋 기획 확인 요청」 패널의 실제 원본(= 오너가 말한 "기획 확인 요청 내용")
+ *   ① _labels.json 의 「업무확인」 배열 = 「📋 업무 확인 요청」 패널의 실제 원본(= 오너가 말한 "업무 확인 요청 내용")
  *   ② 최종 TC 중 비고열이 「기획 확인 필요」 인 행 (①에 안 올라온 per-TC 플래그까지 훑는다)
  * 둘의 합집합 — 출처가 어디든 사람에게 나가는 것은 전부 뇌를 한 번 거친다.
  */
@@ -126,9 +128,9 @@ function fromFinal(work) {
 
   // ① 패널 원본
   const labels = readJSON(path.join(work, '_labels.json'));
-  for (const q of ((labels && labels['기획확인']) || [])) {
+  for (const q of ((labels && (labels['업무확인'] || labels['기획확인'])) || [])) {
     const term = stripAnn(q);
-    if (term) out.push({ tc_id: '', term, context: '_labels.json 기획확인 패널' });
+    if (term) out.push({ tc_id: '', term, context: '_labels.json 업무확인 패널' });
   }
 
   // ② TC 비고열 플래그
@@ -148,8 +150,8 @@ function fromFinal(work) {
   for (const r of rows) {
     if (!Array.isArray(r)) continue;
     let hit = false;
-    if (noteIdx >= 0) hit = norm(r[noteIdx]) === norm(TARGET);
-    else hit = r.some(c => norm(c) === norm(TARGET));   // 헤더 없으면 값 스캔으로 폴백
+    if (noteIdx >= 0) hit = isTarget(r[noteIdx]);
+    else hit = r.some(c => isTarget(c));   // 헤더 없으면 값 스캔으로 폴백
     if (!hit) continue;
     const term = String(r[5] || '').trim();             // 재현 스탭 = 무엇을 못 정했는지의 본문
     if (!term) continue;
