@@ -2,6 +2,7 @@
   "name": "game-qa-testcase",
   "version": "4.3.8",
   "description": "AI-powered Game QA Test Case automation pipeline using Claude Code + Google Sheets + Confluence",
+  "license": "MIT",
   "scripts": {
     "auth": "node scripts/util/google_auth.js",
     "test": "node tc-team/test/run_all.js",

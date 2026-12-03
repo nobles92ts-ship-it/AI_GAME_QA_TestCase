@@ -401,6 +401,12 @@ AI_GAME_QA_TestCase/
 
 ---
 
+## 📄 License
+
+[MIT](LICENSE) — free to use, modify and redistribute, including commercially, as long as the copyright notice is kept.
+
+---
+
 ## 🤖 Built with Claude Code
 
 Every agent definition, orchestration script, rule file, and page of documentation in this project was designed and built using [Claude Code](https://claude.ai/code).
