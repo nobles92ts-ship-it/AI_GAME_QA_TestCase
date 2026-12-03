@@ -10,8 +10,77 @@
   <img src="https://img.shields.io/badge/Read%20the%20write--up-Korean-10B981?style=for-the-badge" height="40">
 </a>
 
-> **Deterministic game-QA test-case pipeline.**
-> Hand it a spec and a sheet — get back a reviewed test-case tab whose structure, gates, and coverage ledger are owned by code, not by a model.
+**Writing game QA test cases by hand from a long design spec is slow and things get missed; asking an AI to do it alone gives you duplicates, made-up requirements and no proof that every rule was tested. tc-team turns a game feature spec into a reviewed, complete test-case sheet — the AI writes, and plain code checks its work.**
+
+## What it does
+
+- **Spec in, test cases out.** Give it a feature spec (Confluence page, PDF, Word or Excel) and a Google Sheet. It writes a full test-case tab for that feature.
+- **Nothing in the spec is skipped silently.** Every rule in the spec is tracked in a ledger. Each rule gets a test case, or a written reason why not.
+- **Nothing is invented.** A test case that points to no line of the spec is caught before it reaches the sheet. So are duplicate rows.
+- **The checks are code, not AI.** An AI writes and reviews the sentences, but pass or fail is decided by fixed code — the same input always gets the same verdict. A failed check stops the run and waits for a person.
+- **It tells you where to look.** Each row gets a confidence score, so a reviewer knows which rows need a human eye first.
+- **Built on ISTQB, the international QA certification standard.** The design stages follow the ISTQB test process (analysis → design → implementation), and cases are derived with ISTQB test-design techniques — equivalence partitioning, boundary values, state transition — not ad-hoc prompting.
+
+## In one screen — explained simply
+
+Imagine you are building a new game feature: *"A player can carry at most 99 potions."*
+
+Before release, someone has to write a **test case** for it — a checklist line a tester follows:
+
+```
+Step:      Pick up potions until you have 99, then try to pick up one more.
+Expected:  The 100th potion is not added, and a "bag full" message appears.
+```
+
+A real feature has hundreds of rules like that, so a spec turns into **hundreds of lines**. Writing them by hand takes days, and it is easy to forget one.
+
+You could ask an AI to write them. It is fast, but it is like a clever student with no teacher: it sometimes **writes the same line twice**, sometimes **makes up a rule that is not in the spec**, and when you ask *"did you cover everything?"*, it just says *"yes."*
+
+tc-team gives that student a strict teacher. The teacher is not another AI — it is plain code with a checklist:
+
+```
+  spec ──▶  AI writes test cases  ──▶  code checks  ──▶  Google Sheet
+                                       · every rule covered?
+                                       · anything made up?
+                                       · any duplicates?
+                                       ✖ a check fails → stop, ask a person
+```
+
+What you get back is a test-case sheet you can trust and re-check: every row traces to a line of the spec, and every spec rule traces to a row.
+
+*(The potion example is illustrative; real output follows your sheet's columns.)*
+
+<details>
+<summary><b>한국어로 쉽게 보기</b></summary>
+
+**한 줄 요약:** 게임 기획서를 주면, 빠진 것도 지어낸 것도 없는 테스트 케이스(TC) 시트를 만들어 줍니다. 글은 AI가 쓰고, 검사는 정해진 코드가 합니다.
+
+예를 들어 기획서에 *"물약은 최대 99개까지 가질 수 있다"* 고 적혀 있으면, 출시 전에 누군가 이런 확인 줄을 써야 합니다.
+
+```
+절차:  물약을 99개까지 모은 뒤 하나 더 줍는다.
+기대:  100번째는 들어오지 않고 「가방이 가득 찼습니다」가 뜬다.
+```
+
+기능 하나에 이런 규칙이 수백 개입니다. 손으로 쓰면 며칠이 걸리고, 하나쯤 빠지기 쉽습니다.
+
+AI에게 맡기면 빠르지만, 선생님 없는 똑똑한 학생 같습니다. 같은 줄을 두 번 쓰기도 하고, 기획서에 없는 규칙을 지어내기도 합니다. "다 했어?" 하고 물으면 그냥 "네"라고 합니다.
+
+tc-team은 그 학생에게 깐깐한 선생님을 붙입니다. 선생님은 또 다른 AI가 아니라 **점검표를 든 코드**입니다.
+
+- 기획서의 규칙마다 TC가 있는가 (없으면 이유가 적혀 있는가)
+- 기획서에 없는 내용을 지어낸 줄은 없는가
+- 똑같은 줄이 두 번 들어가지 않았는가
+
+하나라도 걸리면 멈추고 사람을 부릅니다. 그래서 결과로 받는 시트는 줄마다 기획서의 어느 문장에서 왔는지 따라갈 수 있습니다.
+
+TC를 만드는 방법도 즉흥이 아닙니다. 국제 QA 전문 자격증인 **ISTQB**의 테스트 절차(분석 → 설계 → 구현)를 따릅니다. 테스트 설계 기법도 ISTQB 것을 씁니다. 같은 결과가 나오는 값끼리 묶어 대표만 시험하는 「동등 분할」, 99개·100개처럼 경계를 시험하는 「경계값 분석」, 상태가 바뀌는 흐름을 따라가는 「상태 전이」입니다.
+
+*(물약 예시는 이해를 돕는 예입니다. 실제 결과는 쓰시는 시트의 열 구성을 따릅니다.)*
+
+</details>
+
+---
 
 > **Grounded in the ISTQB test process.** Stages **S1–S3** follow the ISTQB test development process — *test analysis → test design → test implementation* — and cases are derived with standard ISTQB test-design techniques (equivalence partitioning, boundary values, state transition), not ad-hoc prompting.
 
@@ -23,13 +92,6 @@
 [![Docs — Architecture](https://img.shields.io/badge/docs-ARCHITECTURE.md-blue?style=flat)](docs/ARCHITECTURE.md)
 [![Docs — Setup](https://img.shields.io/badge/docs-SETUP.md-blue?style=flat)](docs/SETUP.md)
 [![Docs — Prerequisites](https://img.shields.io/badge/docs-PREREQUISITES.md-blue?style=flat)](docs/PREREQUISITES.md)
-
----
-
-## ⚠️ v4.0.0 — the v2 engine has been retired
-
-This release replaces the `tc-팀-v2` multi-agent orchestrator with **tc-team**, a two-lane pipeline.
-**If you are running v2, read [Migrating from v2](#-migrating-from-v2) before you pull.**
 
 ---
 
@@ -230,6 +292,8 @@ The docs must be *your project's* (the whole point is testing TCs against the de
 ---
 
 ## 🔁 Migrating from v2
+
+Since v4.0.0 the `tc-팀-v2` multi-agent orchestrator is retired and replaced by **tc-team**. **If you are running v2, read this before you pull.**
 
 **v2 is not deleted — it is pinned.** Everything from the v2 era remains permanently available at the [`v3.1.0`](https://github.com/nobles92ts-ship-it/AI_GAME_QA_TestCase/releases/tag/v3.1.0) tag.
 
