@@ -1,5 +1,7 @@
 # Setup Walkthrough
 
+For Codex follow the [project setup](../skills/tc-team/codex.md). For a game request start with [your environment](TC_AI.md#first-run-in-your-environment).
+
 This walkthrough covers Sheet publishing. The default setup includes tc-team and tc-ai. For existing cases see [local execution](TC_AI.md). Google setup is optional for local files.
 
 > **Assumption**: Claude Code is already installed. If not, see [PREREQUISITES.md](./PREREQUISITES.md) section 6.
@@ -99,7 +101,7 @@ Then verify the deterministic core before your first run:
 npm test
 ```
 
-All 13 suites must report GREEN.
+Check that both the authoring and execution tests pass.
 
 ---
 
@@ -111,7 +113,7 @@ Open Claude Code and run:
 /tc-team <spreadsheet-url> <spec-source>
 ```
 
-**The spreadsheet link and the spec link must be given together.** A spec on its own is rejected — the pipeline asks for the sheet rather than guessing one.
+For Sheet publishing, supply the destination and spec together. A spec alone starts local authoring. With existing cases, start directly with tc-ai.
 
 **A spec source can be**:
 - Confluence URL (`atlassian.net/wiki/...`)

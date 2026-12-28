@@ -17,6 +17,10 @@
 
 기획서가 있으면 **tc-team**으로 사람용 TC를 만들고, 이미 TC가 있으면 **tc-ai**로 바로 시작합니다. 추가 자료가 없어도 가능한 단계까지 진행합니다. 실행 환경이 없으면 대상과 보류 사유를 보여 줍니다. [입력 자료별 효과와 연결 방법](docs/TC_AI.md#add-what-you-have)
 
+**“A게임 tc-ai 진행해줘”** · [내 환경에서 시작하기](docs/TC_AI.md#first-run-in-your-environment) · [Codex 설정](skills/tc-team/codex.md)
+
+In Codex, open the checkout and ask it to read `skills/tc-ai/SKILL.md` for your game. The agent checks your project and explains only missing setup. Live testing needs a trusted connection to the game.
+
 ## What it does
 
 - **Spec in, test cases out.** Give it a feature spec (Confluence page, PDF, Word or Excel) and optionally a Google Sheet. It produces a reviewed local file or a test-case tab.

@@ -2,6 +2,37 @@
 
 Use the same case ID and steps from authoring through verification. The public runner works with local files. It has no built-in game, account, server or device controls.
 
+## First run in your environment
+
+“A게임 tc-ai 진행해줘”라고 요청하면 AI가 현재 프로젝트부터 확인합니다. 처음 한 번 연결한 다음에는 같은 요청으로 시작할 수 있습니다. 게임 이름만 아는 상태에서는 실제 테스트를 완료할 수 없습니다.
+
+- **Claude Code**에서 스킬을 설치했다면 `/tc-ai A게임 진행해줘`로 시작합니다. [설치 안내](SETUP.md)
+- **Codex**에서는 저장소를 열고 “skills/tc-ai/SKILL.md를 읽고 A게임 tc-ai 진행해줘”라고 요청합니다. 기획서부터 시작할 때는 [Codex 설정](../skills/tc-team/codex.md)을 따릅니다. 기존 TC 파일이 있으면 생성 설정을 건너뜁니다.
+
+### 처음 연결할 때
+
+1. **프로젝트와 자료**를 확인합니다. 열려 있는 게임 폴더에서 사람용 TC 파일이나 지정한 시트 탭을 찾습니다. 기획서만 있으면 tc-team으로 먼저 만듭니다. 여러 게임이나 탭이 섞여 있을 때는 어느 것을 사용할지만 묻습니다. 자료가 전혀 없으면 TC나 기획서 중 하나를 요청합니다.
+2. **실행 환경**을 확인합니다. OS, 셸, Node 버전과 프로젝트가 제공하는 테스트 방법을 살핍니다. 아래 표에서 해당하는 줄만 안내합니다. 게임의 종류나 엔진을 추측하지 않습니다.
+3. **실제 실행**을 요청했고 대상과 권한이 분명하면, 최신 TC와 현재 빌드를 대조하고 가능한 ID를 한 건씩 실행합니다. 실제 관찰 자료와 기대 결과를 비교한 뒤 보고서를 만듭니다. 연결이 없으면 가능한 TC와 보류 사유를 먼저 정리합니다. 샘플 실행은 필요 없습니다.
+
+| 환경 | AI가 확인하고 안내할 내용 |
+|---|---|
+| PC | 프로젝트의 테스트 전용 실행 방법, 설치된 빌드, 테스트 프로필, 조작과 로그 수집 방법, 초기화 방법을 확인합니다. 기존 자동화 도구가 있다면 아래 연결 함수에서 호출합니다. |
+| Android | 사용 중인 도구에 맞춰 기기와 테스트 앱을 확인합니다. ADB를 사용한다면 `adb devices -l`에서 승인된 기기를 구분합니다. 여러 대면 대상을 먼저 정합니다. 패키지와 빌드를 대조하고 프로젝트의 UI 테스트나 게임 테스트 도구를 연결합니다. |
+| iOS 또는 기존 실행 기록 | 현재 지원 범위는 결과 가져오기입니다. 실제 빌드, 원본 TC, 관찰 기록이 일치할 때만 아래 record 절차를 사용합니다. |
+
+게임 조작 도구가 있다면 [연결 함수](#connect-a-trusted-runner)에 입력할 실행 명령, 결과와 증거의 위치, 원상 복구 방법을 프로젝트에서 확인합니다. 도구가 없으면 먼저 사용할 수 있는 테스트 인터페이스를 안내합니다. 실행 파일이나 기기가 보이는 것만으로는 TC의 스탭을 수행할 수 없습니다.
+
+### 다음 실행에서 재사용하기
+
+필요하면 사용자가 지정한 비공개 프로젝트 폴더의 `QA_ENV.md`에 다음 항목을 기록합니다. 게임별로 분리하고 비밀번호, 토큰, 계정 정보는 저장하지 않습니다. AI가 참조하는 메모이며 CLI가 자동 실행하는 설정 파일은 아닙니다.
+
+- 게임 이름, 프로젝트 위치, 사람용 TC 파일 또는 시트 탭
+- 플랫폼, 테스트 대상 식별 방법, 현재 빌드 확인 방법
+- 검토한 연결 모듈 위치, 지원하는 TC 범위, 초기화 방법과 증거 폴더
+
+다음 요청에서는 해당 게임의 메모를 참고해 실제 파일, 기기, 빌드와 권한을 다시 확인합니다. 연결되지 않은 부분만 물어봅니다. 결과에는 실측한 건수와 보류, 미실행 건수, 증거 위치를 구분합니다. 준비만 끝났다면 “실측 0건”과 다음에 필요한 연결을 표시합니다.
+
 ## Start with your own cases
 
 From the repository root with Node.js 20 or newer, use a new private directory outside the checkout. Replace the file and build with yours. No model, npm dependencies, Google credentials or sample run are required for these commands.
