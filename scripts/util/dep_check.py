@@ -51,9 +51,9 @@ STAGING = Path(_ARGS[0] if _ARGS else ".").resolve()
 CAP = 10**9 if SHOW_ALL else 20
 
 # 참조를 스캔할 소스 파일 확장자
-SCAN_EXTENSIONS = ('.md', '.js', '.py', '.sh', '.ps1', '.gs')
+SCAN_EXTENSIONS = ('.md', '.js', '.cjs', '.mjs', '.py', '.sh', '.ps1', '.gs')
 # staging 의 "존재하는 파일" 집합을 만들 때 인덱싱할 확장자 (.template = 셋업이 생성하는 설정의 원본)
-INDEX_EXTENSIONS = SCAN_EXTENSIONS + ('.json', '.html', '.gas', '.template', '.mjs')
+INDEX_EXTENSIONS = SCAN_EXTENSIONS + ('.json', '.html', '.gas', '.template')
 
 # 경로형 참조 추출 패턴 (확장자 있는 참조)
 # ⚠ 확장자 alternation 은 긴 것 우선(json|js, mjs|js) — 'js' 가 먼저면 .json/.mjs 가 잘린다
@@ -61,7 +61,7 @@ INDEX_EXTENSIONS = SCAN_EXTENSIONS + ('.json', '.html', '.gas', '.template', '.m
 #   preflight 스크립트(.ps1)와 install(.mjs) 지시를 못 잡았다(QA 항목 14가 있었는데도
 #   기계가 침묵 → 수동 체크가 스킵되며 v3.1.0 릴리스를 통과, 07-29 발견).
 #   (주석에 풀경로를 쓰면 이 스캐너가 자기 주석을 누락 참조로 잡는다 — 일부러 깨서 표기)
-_EXT = r'(mjs|md|py|json|js|html|gs|sh|ps1)'
+_EXT = r'(cjs|mjs|md|py|json|js|html|gs|sh|ps1)'
 PATH_PATTERNS = [
     # 절대 Windows/Unix 경로. (?<![A-Za-z]) 로 'https:' 의 s: 가 드라이브로 오인되는 것 방지
     re.compile(r'(?<![A-Za-z])[A-Z]:[/\\][\w\-\\/\.가-힣]+\.' + _EXT, re.IGNORECASE),
@@ -71,7 +71,7 @@ PATH_PATTERNS = [
     re.compile(r'[{$][A-Z_]+[}]?[/\\][\w\-\\/\.가-힣]+\.' + _EXT, re.IGNORECASE),
     # 레포 내부 상대 경로
     # tc-team-v2 가 tc-team 보다 먼저 (접두 관계 — 짧은 쪽이 먼저면 -v2 경로가 잘린다)
-    re.compile(r'\b(skills|agents|commands|scripts|tc-team-v2|tc-team|docs|appscript)/[\w\-\\/\.가-힣]+\.' + _EXT, re.IGNORECASE),
+    re.compile(r'\b(skills|agents|commands|scripts|tc-team-v2|tc-team-ai|tc-team|tc-ai|docs|appscript)/[\w\-\\/\.가-힣]+\.' + _EXT, re.IGNORECASE),
 ]
 
 # [CRITICAL] --agent <name> : 확장자 없는 에이전트 참조 → agents/<name>.md 요구
@@ -146,6 +146,7 @@ TEST_SANDBOX_REF_RE = re.compile(r'^([A-Za-z]:[/\\]|/|\$?\{)')
 # 이걸 못 잡았다. 2026-09-28 실증: 발행본 apply_format_tab.js 가 맨 위에서 ./tc_utilities 를 부르는데 그 파일이
 # v4.3.3 부터 없었다 = 클론한 사람의 S6(시트 쓰기)가 모듈 로드에서 죽었다. 잡은 건 테스트 1건이었다.
 REQUIRE_REL_PATTERN = re.compile(r"""require\(\s*['"](\.{1,2}/[^'"]+)['"]\s*\)""")
+IMPORT_REL_PATTERN = re.compile(r"""(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['"](\.{1,2}/[^'"]+)['"]""")
 REQUIRE_EXTS = ('', '.js', '.json', '.cjs', '.mjs', '/index.js')
 
 
@@ -225,9 +226,9 @@ def normalize_ref(ref):
     basename = Path(ref).name
     stripped = re.sub(r'^[{$][A-Z_]+[}]?[/\\]', '', ref)
     stripped = re.sub(
-        r'^[A-Z]:[/\\][\w\-\\\.]+?[/\\](?=(agents|skills|scripts|tc-team-v2|docs|appscript|commands))',
+        r'^[A-Z]:[/\\][\w\-\\\.]+?[/\\](?=(agents|skills|scripts|tc-team-v2|tc-team-ai|tc-team|tc-ai|docs|appscript|commands))',
         '', stripped, flags=re.IGNORECASE)
-    stripped = re.sub(r'^/[a-z]/[\w\-/\.]+?/(?=(agents|skills|scripts|tc-team-v2|docs|appscript|commands))',
+    stripped = re.sub(r'^/[a-z]/[\w\-/\.]+?/(?=(agents|skills|scripts|tc-team-v2|tc-team-ai|tc-team|tc-ai|docs|appscript|commands))',
                       '', stripped, flags=re.IGNORECASE)
     stripped = stripped.replace('\\', '/')
     return basename, stripped
@@ -289,6 +290,9 @@ def main():
 
             # 1b) [HIGH] 확장자 없는 상대 require — 파일 기준으로 풀어서 실재하는지 본다
             if source.suffix in ('.js', '.cjs', '.mjs'):
+                for m in IMPORT_REL_PATTERN.finditer(text):
+                    if not (source.parent / m.group(1)).is_file():
+                        missing_refs[src_rel].append(f"import '{m.group(1)}'")
                 for m in REQUIRE_REL_PATTERN.finditer(text):
                     base = (source.parent / m.group(1)).resolve()
                     if not any(Path(str(base) + e).is_file() for e in REQUIRE_EXTS):

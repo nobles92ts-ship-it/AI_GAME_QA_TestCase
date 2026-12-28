@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>{{name}} · QA review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#16263e;background:#f3f6fa;font:15px/1.52 system-ui,sans-serif}header{background:#14253c;color:white;border-bottom:4px solid #55cebb;padding:32px 0}main,section{width:min(1120px,92%);margin:auto}
+h1{margin:8px 0;font-size:clamp(24px,4vw,36px)}header b{color:#85e0d2;letter-spacing:.15em;font-size:12px}header small{color:#abc3db;margin-top:10px;overflow-wrap:anywhere}a{color:#006b76;font-weight:600}nav,aside{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:20px 0}
+nav a:first-of-type{margin-left:auto}aside{background:#fff;padding:16px;border-radius:12px;border:1px solid #d6dfe9}select,input{font:inherit;border:1px solid #c7d2df;padding:9px;border-radius:6px;color:inherit;background:white}input[type=search]{flex:1;min-width:145px}button{display:grid;grid-template-columns:96px 96px 1fr 105px;align-items:center;gap:12px;text-align:left;width:100%;padding:16px 20px;font:inherit;border:none;background:white;cursor:pointer;color:inherit}article{overflow:hidden;border:1px solid #dae3ed;border-radius:10px;margin:8px 0;overflow-wrap:anywhere}button:hover,button[aria-expanded=true]{background:#effbf9}button:focus-visible{outline:3px solid #038b82;outline-offset:-3px}em{font:700 12px system-ui;justify-self:end;padding:5px 9px;color:#475772;background:#edf1f7;border-radius:5px}small{display:block;font-weight:400;color:#566985;white-space:pre-wrap}[data-status=FAIL] em{background:#ffe8e6;color:#97221b}[data-status=PASS] em{background:#d5f5e9;color:#065b47}[data-status=REVIEW] em,[data-status=BLOCKED] em{background:#fef0c6;color:#764207}dl{margin:0;padding:16px 20px}dl:not([hidden]){display:grid;grid-template-columns:175px 1fr;gap:10px}dt{color:#526884}dd{margin:0;white-space:pre-wrap}footer{padding:24px 0 48px;color:#49617a}
+@media(max-width:640px){button{grid-template-columns:1fr 1fr auto;padding:14px}strong{grid-area:2/1/3/4}dl:not([hidden]){display:block}dd{margin-bottom:10px}nav a:first-of-type{margin-left:0}}
+</style>
+<header><section><b>TC-AI &nbsp; / &nbsp; QA REVIEW</b><h1>{{name}}</h1>Build {{build}} &nbsp; · &nbsp; {{count}} source cases &nbsp; · &nbsp; {{issues}} local issues across runs<small>Snapshot SHA-256 &nbsp; {{hash}}</small></section></header>
+<main>
+<nav><b id="total" aria-live="polite"></b><a href="results.csv" download>All results ↓</a><a href="issues.json" download>Local issues ↓</a></nav>
+<aside><input type="search" aria-label="Search" placeholder="Search ID, steps, notes…"><select aria-label="Platform"><option value="">All platforms</option><option>PC</option><option>Android</option><option>iOS</option></select>
+<select aria-label="Status"><option value="">All statuses</option><option>NOT RUN</option><option>PASS</option><option>FAIL</option><option>HOLD</option><option>BLOCKED</option><option>REVIEW</option></select><label><input type="checkbox"> PC mismatch</label></aside>
+<small>Each row represents one target. Mobile is a shared human result. iOS accepts imported observations only. Expand a row for evidence.</small>
+<div>{{items}}</div><footer>Missing a runner? Connect a trusted PC or Android adapter to capture observations. Add logs or screenshots to verify results. Rebuild this page after changing evidence.</footer></main>
+<script>
+const [search,platform,status,diff] = document.querySelectorAll('input,select');
+const cards = Array.from(document.querySelectorAll('article'));
+function filter(){
+  let visible=0, passed=0, failed=0;
+  for (const card of cards){
+    const d=card.dataset;
+    card.hidden=!!((platform.value && d.platform!==platform.value) || (status.value && d.status!==status.value)
+      || (diff.checked && d.diff!=='true') || !card.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
+    if(!card.hidden){visible++;passed+=Number(d.status==='PASS');failed+=Number(d.status==='FAIL');}
+  }
+  document.getElementById('total').textContent=visible+' targets · '+passed+' passed · '+failed+' failed';
+}
+document.querySelector('aside').addEventListener('input',filter);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  b.nextElementSibling.hidden=!b.nextElementSibling.hidden;
+  b.setAttribute('aria-expanded',String(!b.nextElementSibling.hidden));
+});
+filter();
+</script></html>

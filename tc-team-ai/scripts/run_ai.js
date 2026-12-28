@@ -12,7 +12,7 @@
  *   tc-team 체인 .sh 에는 편집 가드 훅이 걸려 있지만 이 폴더는 가드 밖이다. node 는 시작할 때 파일을 통째로 읽는다.
  *
  * 사용: node tc-team-ai/scripts/run_ai.js --feature _ai_<기능> [--conf-url <URL>] [--start-from s1..s5|rewrite|export]
- *   전제(S0, 호출자 소관 — skills/tc-team-ai/SKILL.md): team/specs/_ai_<기능>/confluence_raw.md
+ *   전제(S0, 호출자 소관 — skills/tc-team-ai/LEGACY.md): team/specs/_ai_<기능>/confluence_raw.md
  *   기능명은 _ai_ 로 시작해야 한다 — 사람용 런과 specs 폴더·state.json 항목을 나눠 쓰고, specs 의 `_` 폴더는
  *   사람용 TC 를 지켜보는 도구가 건너뛰는 자리다(사내 운영 도구 — 공개 배포본 미포함).
  *   안 그러면 AI 런 폴더가 「그 기획서의 TC」로 잡힐 수 있다.

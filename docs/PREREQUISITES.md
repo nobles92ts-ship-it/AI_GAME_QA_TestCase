@@ -4,7 +4,8 @@ The tc-team pipeline coordinates multiple tools. This document lists every depen
 
 Assume the target machine has **only Claude Code** installed. The setup script (`setup.sh` / `setup.ps1`) automates most of the checks below.
 
-Installing only the AI edition (`--mode ai`)? Most of this page does not apply — skip to [AI edition](#ai-edition-tc-team-ai).
+With an existing source file, go to [local execution](#local-execution).
+
 
 ---
 
@@ -145,27 +146,9 @@ Run `setup.sh` / `setup.ps1` again after editing `.env` — it re-copies the age
 
 ---
 
-## AI edition (`tc-team-ai`)
+## Local execution
 
-Installed with `setup.sh --mode ai` / `setup.ps1 -Mode ai`, or `both`. It never touches Google, so the OAuth credentials (§3), the MCP servers and the `.env` table above do not apply to it.
-
-It needs Node.js (§1) and the Claude Code CLI (§4). When the spec is a Confluence page it also needs Python (§2) and three environment variables:
-
-| Variable | Example |
-|----------|---------|
-| `CONFLUENCE_URL` | `https://yourcompany.atlassian.net/wiki` |
-| `CONFLUENCE_USERNAME` | the e-mail address of your Atlassian account |
-| `CONFLUENCE_API_TOKEN` | an API token from https://id.atlassian.com/manage-profile/security/api-tokens |
-
-A spec given as a file needs none of the three.
-
-Verify with:
-```bash
-node tc-team-ai/test/run_all.js
-```
-It ends with `ALL GREEN` when all 6 suites pass.
-
----
+[tc-ai](TC_AI.md) needs Node.js 20 or newer for planning and review. A trusted project adapter is required for live PC or Android runs. Google OAuth is only needed for Sheet access. Test with `npm run test:ai`. The authoring pipeline separately requires a configured model CLI.
 
 ## Verification
 
@@ -173,7 +156,7 @@ After setup, verify the deterministic core:
 ```bash
 node tc-team/test/run_all.js
 ```
-All 13 suites must report GREEN. If they do, the engine is installed correctly.
+All suites must report GREEN. If they do, the engine is installed correctly.
 
 Then confirm the skill is registered — `/tc-team` should be offered in Claude Code. If it is not, check that `skills/tc-team/` was copied into `$CLAUDE_HOME/skills/`.
 

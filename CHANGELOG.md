@@ -8,6 +8,15 @@ All notable changes to this project are documented here.
 
 ---
 
+## [4.4.0] - 2026-12-28
+
+- Use tc-team for local S5 authoring or Sheet publishing and tc-ai for execution on the same cases.
+- Import Sheet snapshots, record evidence by build, preview eligible targets, connect project adapters and review local issue drafts.
+- Install both skills by default. The original Markdown exporter remains a legacy CLI. Existing user data is retained.
+- Check CommonJS and ES module references during publication.
+
+---
+
 ## [v4.3.15] — 2026-12-03
 
 ### Changed

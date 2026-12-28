@@ -2,16 +2,16 @@
 # Game QA Testcase — Setup Script (Windows PowerShell)
 # =============================================================================
 # 사용법: PowerShell에서 이 스크립트가 있는 폴더로 이동 후
-#          .\setup.ps1              (사람용 — 시트에 TC 를 쓰는 tc-team. 예전과 같다)
-#          .\setup.ps1 -Mode ai     (AI용 — 기획서만으로 AI 실행용 md 묶음을 만드는 tc-team-ai. 구글 설정 불필요)
+#          .\setup.ps1              (기본 — tc-team + tc-ai)
+#          .\setup.ps1 -Mode ai     (기존 TC 실행용 tc-ai)
 #          .\setup.ps1 -Mode both   (둘 다)
-#        -Mode 를 안 주면 환경변수 TC_MODE, 그것도 없으면 human.
+#        -Mode 를 안 주면 환경변수 TC_MODE, 그것도 없으면 both.
 # =============================================================================
 param([string]$Mode = '')
 
 $ErrorActionPreference = "Stop"
 
-if (-not $Mode) { $Mode = if ($env:TC_MODE) { $env:TC_MODE } else { 'human' } }
+if (-not $Mode) { $Mode = if ($env:TC_MODE) { $env:TC_MODE } else { 'both' } }
 $Mode = $Mode.ToLower()
 if ($Mode -notin @('human', 'ai', 'both')) {
     Write-Host "[ERROR] -Mode 는 human | ai | both 중 하나입니다 (받은 값: $Mode)" -ForegroundColor Red
@@ -50,6 +50,7 @@ if (-not $NodePath) {
 }
 Write-Host "[OK] Node.js: $NodePath"
 
+if ($WithHuman) {
 # 3. 에이전트 파일 복사 + 플레이스홀더 치환 — 모드 무관(AI용도 S1 설계에서 이 에이전트들을 부른다)
 Write-Host ""
 Write-Host "[STEP 1] 에이전트 파일 설치..."
@@ -87,21 +88,18 @@ if ($WithHuman -and (Test-Path "$RepoDir\commands")) {
     Write-Host "[OK] 커맨드 설치 완료"
 }
 
-# 4. 스킬 파일 복사 + 플레이스홀더 치환
-#    구버전은 복사만 해서 skills/ 안의 {PROJECT_ROOT} 등이 리터럴로 남았다 (2026-07-29 수정).
-#    모드: human = tc-team-ai 를 뺀 전부(예전과 같음) · ai = tc-team-ai + tc-team 규칙 서랍(rules/)만 · both = 전부.
-#    ai 에 tc-team/SKILL.md 를 안 까는 이유: 시트가 있어야 도는 사람용 드라이버라 /tc-team 이 떠도 쓸 수 없다.
-#    체인(S1~S5)은 실행 중에 rules/ 만 읽는다.
-Write-Host ""
-Write-Host "[STEP 2] 스킬 파일 설치..."
-if ($Mode -eq 'ai') {
-    Copy-Item "$RepoDir\skills\tc-team-ai" -Destination $SkillsDir -Recurse -Force
-    New-Item -ItemType Directory -Force -Path "$SkillsDir\tc-team" | Out-Null
-    Copy-Item "$RepoDir\skills\tc-team\rules" -Destination "$SkillsDir\tc-team" -Recurse -Force
-} else {
-    Get-ChildItem "$RepoDir\skills" -Directory |
-        Where-Object { $WithAi -or $_.Name -ne 'tc-team-ai' } |
-        ForEach-Object { Copy-Item $_.FullName -Destination $SkillsDir -Recurse -Force }
+}
+
+# Only touch selected skills, including on upgrades.
+$targets = @()
+$selected = @()
+if ($WithHuman) { $selected += @('tc-team','haiku','tc-대시보드','tc-이미지매칭') }
+if ($WithAi) { $selected += 'tc-ai' }
+foreach ($name in $selected) {
+    $src = Join-Path "$RepoDir\skills" $name
+    Copy-Item -LiteralPath $src -Destination $SkillsDir -Recurse -Force
+    $targets += Get-ChildItem -Path "$SkillsDir\$name" -Recurse -File -Include *.md, *.json
+    Write-Host "  -> $name"
 }
 
 $repoFwd = $RepoDir -replace '\\', '/'
@@ -110,8 +108,6 @@ $agentsFwd = $AgentsDir -replace '\\', '/'
 $skillsFwd = $SkillsDir -replace '\\', '/'
 $nodeFwd = $NodePath -replace '\\', '/'
 
-$targets = @()
-$targets += Get-ChildItem -Path $SkillsDir -Recurse -File -Include *.md, *.json -ErrorAction SilentlyContinue
 foreach ($sub in @('tc-team', 'scripts', 'docs')) {
     $p = Join-Path $RepoDir $sub
     if (Test-Path $p) {
@@ -135,8 +131,10 @@ Write-Host "[OK] 스킬 설치 완료 (플레이스홀더 치환 포함)"
 Write-Host ""
 Write-Host "[STEP 3] npm 패키지 설치..."
 Push-Location $RepoDir
-npm install
-Pop-Location
+try {
+    npm install
+    if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
+} finally { Pop-Location }
 Write-Host "[OK] 패키지 설치 완료"
 
 # 6~7. pipeline_config.json · .env — 사람용만(구글 시트·드라이브 설정). AI용은 기획서 계정만 있으면 된다.
@@ -176,18 +174,8 @@ Write-Host "  설치 완료! ($Mode)" -ForegroundColor Green
 Write-Host "========================================"
 if ($WithHuman) {
     Write-Host ""
-    Write-Host "[사람용 tc-team] 다음 단계:"
-    Write-Host "  1. .env 파일에 Google OAuth 정보 입력"
-    Write-Host "  2. pipeline_config.json에 Drive 폴더 ID / Confluence 사이트 입력"
-    Write-Host "  3. ~/.claude/.mcp.json 에 MCP 설정 추가 (.mcp.json.example 참고)"
-    Write-Host "  4. npm run auth  <- Google 인증 최초 실행"
-    Write-Host "  사용: Claude Code에서 '/tc-team <스프레드시트 링크> <기획서 링크>'"
+    Write-Host "  /tc-team <기획서> → 로컬 TC 생성. 시트 게시 시에만 Google 설정과 npm run auth 필요."
 }
 if ($WithAi) {
-    Write-Host ""
-    Write-Host "[AI용 tc-team-ai] 다음 단계:"
-    Write-Host "  1. Confluence 계정 — 환경변수 CONFLUENCE_URL · CONFLUENCE_USERNAME · CONFLUENCE_API_TOKEN"
-    Write-Host "     (기획서를 파일로 줄 거면 생략 가능)"
-    Write-Host "  사용: Claude Code에서 '/tc-team-ai <기획서 링크>' — 결과는 team/specs/_ai_<기능>/ai_bundle/"
+    Write-Host "  /tc-ai <사람용 TC 파일> <빌드> → 실행 준비 및 비교. 연결 방법은 docs/TC_AI.md 참고."
 }
-Write-Host ""

@@ -5,6 +5,7 @@
 # Google Apps Script · Node · 설정 파일도 LF 로 통일
 *.js  text eol=lf
 *.mjs text eol=lf
+*.cjs text eol=lf
 *.gs  text eol=lf
 *.py  text eol=lf
 *.json text eol=lf

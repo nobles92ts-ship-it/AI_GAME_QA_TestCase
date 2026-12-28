@@ -1,6 +1,6 @@
 ---
 name: tc-team
-description: TC 파이프라인 tc-team 실행 — 기획서(Confluence) + 스프레드시트 링크를 받아 S0~S7을 메인 세션이 드라이버로 오케스트레이션해 라이브 시트 탭에 TC를 생성. "LLM은 문장·판단만, 결정론 코드가 구조·게이트·커버리지 원장 소유". 규칙 md는 rules\ 서랍이 정본. 트리거 "tc-team으로 진행/만들어줘", "/tc-team", 또는 스프레드시트+Confluence 링크와 함께 tc-team 지정. 기존 탭 보존(신규 탭 또는 소유 재기록).
+description: TC 파이프라인 tc-team 실행 — 기획서로 사람용 TC를 생성하고 로컬 S5 파일 또는 지정된 시트에 저장. 실행은 tc-ai에 인계. "LLM은 문장·판단만, 결정론 코드가 구조·게이트·커버리지 원장 소유". 규칙 md는 rules\ 서랍이 정본. 트리거 "tc-team으로 진행/만들어줘", "/tc-team", 또는 스프레드시트+Confluence 링크와 함께 tc-team 지정. 기존 탭 보존(신규 탭 또는 소유 재기록).
 user-invocable: true
 allowed-tools: Read, Write, Edit, Bash, Workflow, Agent
 ---
@@ -25,7 +25,9 @@ allowed-tools: Read, Write, Edit, Bash, Workflow, Agent
 ## 트리거
 
 - 스프레드시트 링크 **+** Confluence 링크(또는 기획서 파일)를 함께 주며 tc-team 지정 → 시작.
-- Confluence만 있고 스프레드시트가 없으면 **거부**(시트 링크 요청 후 대기) — v2와 동일 규칙.
+- 기존 사람용 TC나 시트 사본을 실행하려면 생성을 생략하고 tc-ai로 보낸다. 선택 자료와 효과는 {PROJECT_ROOT}/docs/TC_AI.md를 참고한다.
+- 시트가 없으면 로컬 모드로 진행한다. 아래 시트 전용 S0, S6, S7과 공지 절차는 건너뛴다. 기획서 원문을 그대로 새 team/specs/<기능>/confluence_raw.md에 저장한다. 기능명은 글자, 숫자, 밑줄, 하이픈만 사용한다. sheet_info.txt에 FEATURE_NAME과 실제 URL이 있을 때만 CONFLUENCE_URL을 별도 줄에 기록한다. 시트 ID를 임의 생성하지 않는다.
+- 로컬 모드는 저장소 루트에서 bash tc-team/scripts/run_pipeline_full.sh --feature "$FEATURE_NAME" --no-sheet 를 실행한다. S5 성공 시 같은 폴더의 tcteam_tc_final.json을 그대로 인계한다. 시트가 있으면 아래 표준 경로를 따르고 최신 시트 사본을 우선한다. 실행 요청이 있으면 tc-ai에서 이어간다.
 - "처음부터" 지정 시 `specs/<기능>/`의 기존 산출물 초기화(원문·설정 보존).
 - 동명 탭/specs가 이미 있으면 **신규 접미사(_v2, _v3…)** 로 생성, 기존 보존. 기존 폴더·탭은 **절대 건드리지 않는다**(수동 QA 결과 보존). `confluence_raw.md`는 최신 기획서로 새로 저장 — 기존 분석 재사용 금지.
 

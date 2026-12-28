@@ -1,4 +1,4 @@
-# AI_GAME_QA_TestCase — tc-team
+# AI_GAME_QA_TestCase — tc-team + tc-ai
 
 <a href="https://claude.ai/code">
   <img src="https://img.shields.io/badge/Built%20with-Claude%20Code-7C3AED?style=for-the-badge&logo=anthropic&logoColor=white" height="40">
@@ -10,11 +10,16 @@
   <img src="https://img.shields.io/badge/Read%20the%20write--up-Korean-10B981?style=for-the-badge" height="40">
 </a>
 
-**Writing game QA test cases by hand from a long design spec is slow and things get missed; asking an AI to do it alone gives you duplicates, made-up requirements and no proof that every rule was tested. tc-team turns a game feature spec into a reviewed, complete test-case sheet — the AI writes, and plain code checks its work.**
+**Write a test case once. Use the same ID and steps for human review and AI execution.**
+
+- **Create** with `/tc-team <spec>`. Get a local S5 file or publish to a specified Google Sheet.
+- **Run or review** with `/tc-ai <human-TC.json> <build>`. Bring your own PC or Android adapter, or import existing observations including iOS. Compare results, verify evidence and track local issues in a browser.
+
+기획서가 있으면 **tc-team**으로 사람용 TC를 만들고, 이미 TC가 있으면 **tc-ai**로 바로 시작합니다. 추가 자료가 없어도 가능한 단계까지 진행합니다. 실행 환경이 없으면 대상과 보류 사유를 보여 줍니다. [입력 자료별 효과와 연결 방법](docs/TC_AI.md#add-what-you-have)
 
 ## What it does
 
-- **Spec in, test cases out.** Give it a feature spec (Confluence page, PDF, Word or Excel) and a Google Sheet. It writes a full test-case tab for that feature.
+- **Spec in, test cases out.** Give it a feature spec (Confluence page, PDF, Word or Excel) and optionally a Google Sheet. It produces a reviewed local file or a test-case tab.
 - **Nothing in the spec is skipped silently.** Every rule in the spec is tracked in a ledger. Each rule gets a test case, or a written reason why not.
 - **Nothing is invented.** A test case that points to no line of the spec is caught before it reaches the sheet. So are duplicate rows.
 - **The checks are code, not AI.** An AI writes and reviews the sentences, but pass or fail is decided by fixed code — the same input always gets the same verdict. A failed check stops the run and waits for a person.
@@ -106,7 +111,8 @@ TC를 만드는 방법도 즉흥이 아닙니다. 국제 QA 전문 자격증인 
 - **No external API** — all model calls go through the Claude Code CLI
 - **Isolated model calls** — each `claude -p` child starts without your personal settings, plugins, MCP connectors, global rules or auto-memory; the tools declared in its agent file are the only tools it gets (`TCTEAM_ISOLATE=0` opts a run out)
 - **Runs fully with a second brain (new in v4.3.9)** — a kit in [`brain/`](brain/README.md) turns your own docs into a searchable brain the S1 chain uses to settle under-specified values ([details](#-recommended--connect-a-second-brain-this-is-how-tc-team-runs-at-100))
-- **An AI edition (new in v4.3.6)** — the same S1–S5 engine without a sheet: a spec goes in, and a Markdown bundle an AI agent can execute as QA comes out ([details](#-ai-edition--tc-team-ai))
+- **Evidence review** — [tc-ai](docs/TC_AI.md) reads the current human cases and preserves manual results.
+
 
 ---
 
@@ -184,77 +190,26 @@ The penalties are tuned, not guessed — `tc-team/scripts/confidence/sweep.js` r
 
 ## 🚀 Quick start
 
-Assumes [Claude Code](https://claude.ai/code) is installed.
+For an existing TC file you can [start with Node.js alone](docs/TC_AI.md#start-with-your-own-cases). To install the skills for Claude Code, first install the [prerequisites](docs/PREREQUISITES.md).
 
 ```bash
 git clone https://github.com/nobles92ts-ship-it/AI_GAME_QA_TestCase.git
 cd AI_GAME_QA_TestCase
-```
-
-```bash
 bash ./setup.sh
 ```
 
-On Windows use `.\setup.ps1` instead.
+On Windows run `.\setup.ps1` instead of the Bash step. Default `both` installs **tc-team** and **tc-ai** alongside existing Sheet helpers. Select `human` for authoring or `ai` for execution alone with `--mode` (Bash), `-Mode` (PowerShell) or `TC_MODE`. Setup writes to the Claude home and replaces placeholders in the checkout. Use a dedicated clone. Codex users can read the two SKILL.md files under [skills](skills/) from the checkout, use the checkout as project root and run the same CLI. The authoring scripts support `TCTEAM_ENGINE=codex` with the Codex CLI and the installed rule files. Setup does not edit your Codex home.
 
-The setup script auto-detects Node.js and the Claude Code CLI, installs agents and skills into `~/.claude/`, substitutes every `{PROJECT_ROOT}` / `{NODE_PATH}` / `{CLAUDE_HOME}` / `{CONFLUENCE_SITE}` placeholder, creates `.env` and `pipeline_config.json` from templates, and runs `npm install`.
+| You have | Start here | Result |
+| --- | --- | --- |
+| A spec | `/tc-team <spec>` | Reviewed S5 file |
+| A spec and a destination | `/tc-team <sheet-url> <spec>` | Published tab and read-back |
+| Existing cases | `/tc-ai <source.json> <build>` | Target list, holds and comparison report |
+| Cases and a test environment | [Connect a trusted runner](docs/TC_AI.md#connect-a-trusted-runner) | Observations, evidence and local issue tracking |
 
-It installs one of three editions. `human` is the default and is everything described here. `ai` installs only the [AI edition](#-ai-edition--tc-team-ai) and skips the Google files. `both` installs both:
+Add approved rules to resolve expectations, UI references to compare visual states, and logs to support verdicts. Missing optional material never requires a sample run. See [what each input adds](docs/TC_AI.md#add-what-you-have) and the [Sheet setup](docs/SETUP.md).
 
-```bash
-bash ./setup.sh --mode ai
-```
-
-On Windows: `.\setup.ps1 -Mode ai`. Setting `TC_MODE` to `human`, `ai` or `both` does the same, and the one-line Windows installer (`install.ps1`) asks.
-
-Then, in Claude Code, hand it a sheet link and a spec link **together**:
-
-```
-/tc-team <google-sheets-url> <spec-source>
-```
-
-`<spec-source>` can be a Confluence URL, or a path to a `.pdf`, `.docx`, or `.xlsx` file.
-
-Your session then drives S0–S7, reporting at each stage and halting on any gate failure. A spec link **without** a sheet link is rejected rather than guessed at. One feature per run — there is no batch mode.
-
-Full walkthrough: [docs/SETUP.md](docs/SETUP.md) · Dependencies: [docs/PREREQUISITES.md](docs/PREREQUISITES.md)
-
----
-
-## 🧪 AI edition — `tc-team-ai`
-
-The pipeline above ends in a sheet that a person reads. The AI edition ends in Markdown that an AI agent reads, then executes as QA.
-
-It is not a second engine. `tc-team-ai/scripts/run_ai.js` runs the same S1–S5 chain with `--no-sheet` — same designer, same gates, same coverage ledger — and stops there. S6 and S7 exist to write and label a sheet, so they are skipped: no Google Sheets, no Slack kick-off. S1's designer is told to skip its Drive upload — an instruction rather than a code-level block, which is why the run report checks that its Drive link list came back empty. Two steps follow S5.
-
-| Step | Lane | What it does |
-|------|------|--------------|
-| Rewrite | **LLM** (Sonnet, `Read`/`Write` tools only) | Splits each TC's steps into **precondition / action / expected / observation** |
-| Preservation gate | code | Checks that the split kept the sentence's anchors — numbers (none dropped, none added), names, quoted labels, negation — and most of its key words. A failed split is discarded; that TC runs from its original sentence |
-| Export | code | Confidence scoring without a sheet, then the Markdown bundle |
-
-**The original sentence stays the source of truth.** TC IDs and step sentences in the bundle are byte-identical to the S5 result; the split sits beside them as a reading aid. If a sentence changes after it was split, the split is dropped at export rather than shipped stale.
-
-The bundle lands in `team/specs/_ai_<feature>/ai_bundle/`:
-
-| File | Contents |
-|------|----------|
-| `INDEX.md` | Execution rules, run order, open spec questions, reproduction aids |
-| `cases/NN_<group>.md` | The TCs, one file per screen |
-| `spec.md` | The spec, section by section — where to look when an expected result is ambiguous |
-| `results.md` | A table the executing agent fills in. Re-exporting never overwrites it |
-
-Install with `--mode ai` (or `both`), then in Claude Code:
-
-```
-/tc-team-ai <spec-source>
-```
-
-`<spec-source>` is a Confluence URL or a file. No sheet link is asked for. The skill prepares `team/specs/_ai_<feature>/` and then calls the runner. The runner accepts only names that start with `_ai_` and use letters, digits, `_` and `-`: an AI run's folder is never mistaken for a sheet run's, and a spec title cannot break the shell commands the chain builds from it.
-
-**Scope, stated honestly:** the gate's thresholds are starting values, not yet tuned on a corpus. It cannot see a positive statement turned negative, an added condition with no number in it, or a sub-condition dropped while most of the words survive — which is why the bundle's rules make the original sentence, not the split, the thing to execute. The first production run (one feature, 106 TCs, 98 minutes end to end) shows both sides: every split passed, 8 of them on a retry, yet a hand check of 12 found one that had dropped a sub-condition. Every run ends with an `AI_DONE` line that counts how many TCs fell back to their original sentence; read it before relying on the splits. A run in which not one rewrite output could be read stops with exit 12 instead of shipping an all-original bundle: either nothing was written (CLI missing, wrong model name, no network) or nothing was valid JSON. Prerequisites for this edition, including Confluence access: [PREREQUISITES — AI edition](docs/PREREQUISITES.md#ai-edition-tc-team-ai).
-
----
+**Upgrading from v4.3** — The former tc-team-ai Markdown generator is now a legacy CLI. Existing bundles and user-installed files remain in place. Use tc-ai directly on the original cases. No rewrite or second generation is needed.
 
 ## 🔧 Customising the rules — and the two linters
 
@@ -335,9 +290,7 @@ AI_GAME_QA_TestCase/
 │   ├── tc-team/
 │   │   ├── SKILL.md              # S0–S7 stage contracts (entry point)
 │   │   └── rules/                # 9 rule files — the SSoT you customise
-│   ├── tc-team-ai/
-│   │   ├── SKILL.md              # AI edition — spec intake, run, report
-│   │   └── rules/                # Rewrite rules + the execution rules shipped in every bundle
+│   ├── tc-ai/                    # Runner skill
 │   ├── tc-대시보드/               # Dashboard refresh
 │   ├── tc-이미지매칭/             # Confluence image → sheet column matching
 │   └── haiku/
@@ -348,7 +301,8 @@ AI_GAME_QA_TestCase/
 │   ├── test/                     # 16 suites
 │   └── docs/                     # Driver reference, EVAL digest, guides
 │
-├── tc-team-ai/                   # AI edition — runs the engine without a sheet
+├── tc-ai/                        # Import, execution, evidence and offline review
+├── tc-team-ai/                   # Legacy Markdown CLI
 │   ├── lib/                      # Rewrite stage + preservation gate, Markdown export, sheet-free confidence
 │   ├── scripts/run_ai.js         # The runner
 │   └── test/                     # 6 suites (synthetic fixtures)

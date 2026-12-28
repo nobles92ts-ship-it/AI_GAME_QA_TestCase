@@ -56,3 +56,15 @@ brain/brain_manifest.json
 brain/*.md
 !brain/README.md
 brain/*.search.db
+
+# Private runs, adapters and local evidence
+_no_sync/
+QA_ENV.md
+*.local.cjs
+*.local.json
+**/evidence/
+**/proof/
+*.mp4
+*.webm
+*.dmp
+**/tc-ai-run/

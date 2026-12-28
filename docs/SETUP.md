@@ -1,6 +1,6 @@
 # Setup Walkthrough
 
-End-to-end setup guide for a fresh machine. Follow in order.
+This walkthrough covers Sheet publishing. The default setup includes tc-team and tc-ai. For existing cases see [local execution](TC_AI.md). Google setup is optional for local files.
 
 > **Assumption**: Claude Code is already installed. If not, see [PREREQUISITES.md](./PREREQUISITES.md) section 6.
 
