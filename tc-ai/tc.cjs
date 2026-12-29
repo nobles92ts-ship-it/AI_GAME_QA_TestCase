@@ -7,6 +7,7 @@ const { inspect, reason, observation, compare, platforms } = require('./core.cjs
 const { render } = require('./report.cjs');
 const read = file => JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 const usage = [
+  'node tc-ai/tc.cjs verify DIR GAME [MODEL.json [--trusted]]',
   'node tc-ai/tc.cjs import DIR SOURCE.json BUILD',
   'node tc-ai/tc.cjs report DIR',
   'node tc-ai/tc.cjs run DIR PC|Android [--live TRUSTED.cjs ID]',
@@ -15,6 +16,20 @@ const usage = [
 ].join('\n');
 
 async function main([command, folder, ...args]) {
+  if (command === 'verify') {
+    const file=path.resolve(folder,'plan.json');
+    const plan=fs.existsSync(file)?read(file):null;
+    function link(id,build) {
+      if(!plan || plan.build!==build) return 'UNMAPPED';
+      let source;
+      try { source=inspect(plan.source); } catch { return 'UNMAPPED'; }
+      if(source.digest!==plan.digest || JSON.stringify(source.cases)!==JSON.stringify(plan.cases)) return 'UNMAPPED';
+      const c=source.cases.find(x=>x.id===id);
+      if(!c) return 'UNMAPPED';
+      return {digest:plan.digest,steps:c.steps,eligible:['PC','Android'].filter(p=>!reason(c,p))};
+    }
+    return console.log(JSON.stringify(require('./verify.cjs').verifyWith(link,folder,...args)));
+  }
   if (!command || command === '--help') return console.log(usage);
   if (!folder) throw Error(usage);
   const dir = path.resolve(folder);

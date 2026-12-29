@@ -68,3 +68,5 @@ QA_ENV.md
 *.webm
 *.dmp
 **/tc-ai-run/
+
+**/verification/

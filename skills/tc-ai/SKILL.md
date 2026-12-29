@@ -17,6 +17,10 @@ Check OS, shell and Node 20+. For Codex use the source checkout directly. Consul
 
 Continue every independent step. If there is no source, request a human TC file, tab or spec. If there is no adapter, preview eligible IDs when possible and explain how to connect the project's actual runner or import observations. Offer a private QA_ENV.md for reuse. Never store credentials. On repeat runs recheck current inputs and trust. Do not run sample cases.
 
+## Local verification
+
+After identifying the game, follow tc-ai/VERIFY.md in the checkout. Inspect with node tc-ai/tc.cjs verify DIR GAME. When rules or source are available, prepare supported checks and run verify with the model after import when possible. Prioritize reviewed repro.json witnesses for authorized eligible cases. Keep model checks, static analysis and live verdicts separate. Continue normal QA if inputs or tools are missing. Never use --trusted for unreviewed code.
+
 ## Execute and report
 
 1. Use the current human TC file. If the user supplies a Sheet, read only the requested tab through an authorized connection and save a local UTF-8 snapshot. If only a spec exists, use tc-team once. Never generate a second set of IDs. Keep source text and manual results intact.

@@ -1,5 +1,7 @@
 # One source for human and AI testing
 
+[Optional local verification](../tc-ai/VERIFY.md) covers engine detection, integer and state models, C++ assertions, TLC and live reproduction handoff.
+
 Use the same case ID and steps from authoring through verification. The public runner works with local files. It has no built-in game, account, server or device controls.
 
 ## First run in your environment

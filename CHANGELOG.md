@@ -8,6 +8,15 @@ All notable changes to this project are documented here.
 
 ---
 
+## [4.5.0] - 2026-12-29
+
+- Add local tc-ai environment discovery, integer and state checks, and optional CBMC and TLC runs.
+- Keep reproduction candidates separate from live results. Link only unchanged cases on the same build.
+
+## [4.4.1] - 2026-12-28
+
+- Document per-game connections and Codex setup.
+
 ## [4.4.0] - 2026-12-28
 
 - Use tc-team for local S5 authoring or Sheet publishing and tc-ai for execution on the same cases.

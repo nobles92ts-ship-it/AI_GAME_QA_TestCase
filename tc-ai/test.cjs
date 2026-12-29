@@ -106,3 +106,21 @@ test('iOS imports are bound to build and source. Mobile human results stay share
   call('import',source,'two');
   assert.doesNotMatch(read('index.html'),/data-status="PASS"/);
 });
+
+test('verify links only same-build IDs without changing the plan',t=>{
+  const {dir,save,read,call,source}=setup(t);
+  const before=read('plan.json');
+  for(const build of ['one','two']){
+    const file=save('model.json',{build,checks:[{id:'a',tc:'001',kind:'integer',basis:'test',expected:'positive',vars:{x:[0,0]},assert:['>','x',0]}]});
+    const out=JSON.parse(call('verify',dir,file));
+    const [row]=JSON.parse(fs.readFileSync(path.join(out.dir,'repro.json'),'utf8'));
+    if(build==='one') assert.deepEqual(row.review.eligible,['PC','Android']);
+    else assert.equal(row.review,'UNMAPPED');
+    assert.equal(read('plan.json'),before);
+    if(build==='one'){
+      fs.appendFileSync(source,' ');
+      const retry=JSON.parse(call('verify',dir,file));
+      assert.equal(JSON.parse(fs.readFileSync(path.join(retry.dir,'repro.json'),'utf8'))[0].review,'UNMAPPED');
+    }
+  }
+});
